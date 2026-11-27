@@ -330,6 +330,42 @@ class BenchRecorder:
         self.file = None
 
 
+class TimingRecorder:
+    """Writes the robot's "timing on" rows (#TH header, #T rows, #TE) to logs/sensor_timing_<time>.csv"""
+
+    def __init__(self, log_dir):
+        self.log_dir = log_dir
+        self.file = None
+        self.rows = 0
+
+    def handle(self, line):
+        if line.startswith(b"#T,"):
+            if self.file is not None:
+                self.file.write(line[3:].decode("utf-8", errors="replace") + "\n")
+                self.rows += 1
+            return True
+        if line.startswith(b"#TH "):
+            self.close()
+            self.log_dir.mkdir(exist_ok=True)
+            self.path = self.log_dir / f"sensor_timing_{datetime.now():%Y%m%d_%H%M%S}.csv"
+            self.file = open(self.path, "w", buffering=1)
+            self.file.write(line[4:].decode("utf-8", errors="replace") + "\n")
+            self.rows = 0
+            log.info("timing rows: saving to %s", self.path)
+            return True
+        if line.startswith(b"#TE"):
+            self.close()
+            return True
+        return False
+
+    def close(self):
+        if self.file is None:
+            return
+        self.file.close()
+        log.info("timing rows saved: %s (%d rows)", self.path, self.rows)
+        self.file = None
+
+
 class TeleopServer:
     """Local TCP port where tools/teleop.py sends commands to forward to the robot.
 
@@ -619,6 +655,7 @@ def main():
     teleop = None
     robot_config = RobotConfig(args.config, args.send_config)
     bench = BenchRecorder(LOG_DIR, robot_config)
+    timing = TimingRecorder(LOG_DIR)
     try:
         robot_config.start(sock)
     except OSError as e:
@@ -724,6 +761,10 @@ def main():
                     # A reply to a command, not a telemetry record.
                     if hub is not None:
                         hub.publish(line)
+                    if timing.handle(line):
+                        if teleop is not None and not line.startswith(b"#T,"):
+                            teleop.robot_reply(line, received_at)
+                        continue
                     if teleop is not None:
                         teleop.robot_reply(line, received_at)
                     try:
@@ -756,6 +797,7 @@ def main():
 
     sock.close()
     bench.close("logger stopped before #BE")
+    timing.close()
     if teleop is not None:
         teleop.close()
     if hub is not None:

@@ -1,0 +1,66 @@
+{
+  "left_wheel_radius_mm": 16.26,
+  "right_wheel_radius_mm": 16.26,
+  "wheel_separation_mm": 84.43,
+
+  "left_breakaway_pwm": 40,
+  "right_breakaway_pwm": 42,
+  "left_run_min_pwm": 26,
+  "right_run_min_pwm": 19,
+  "left_ff_offset_pwm": 19.2,
+  "left_ff_mm_s_per_pwm": 3.66,
+  "right_ff_offset_pwm": 10.7,
+  "right_ff_mm_s_per_pwm": 3.81,
+
+  "speed_kp": 0.3,
+  "speed_ki": 3.0,
+  "accel_mm_s2": 300,
+
+  "move_min_speed_mm_s": 40,
+  "move_max_speed_mm_s": 60,
+  "move_stop_lead_s": 0.075,
+  "turn_stop_lead_s": 0.057,
+  "move_sync_kp": 4.0,
+  "twist_kp": 4.0,
+  "twist_max_error_mm": 20.0,
+  "twist_left_lead_s": 0.058,
+  "twist_right_lead_s": 0.044,
+
+  "dn1_white": 633,
+  "dn2_white": 666,
+  "dn3_white": 470,
+  "dn4_white": 643,
+  "dn5_white": 840,
+  "dn1_black": 1962,
+  "dn2_black": 2629,
+  "dn3_black": 1963,
+  "dn4_black": 2186,
+  "dn5_black": 2942,
+
+  "line_level": 0.3,
+  "base_pwm": 45,
+  "line_gain": 8,
+  "recovery_left_pwm": -35,
+  "recovery_right_pwm": 35,
+  "recovery_timeout_ms": 5000,
+  "search_brake_ms": 0,
+  "corner_slow": 0.0,
+  "line_speed_mm_s": 120,
+  "line_gain_mm_s": 55,
+  "line_min_mm_s": 40,
+  "line_ki_mm_s": 300,
+  "line_start_ramp_ms": 600,
+
+  "_surface": {
+    "dn1_sigma_mm": 2.66,
+    "dn2_sigma_mm": 3.30,
+    "dn3_sigma_mm": 3.30,
+    "dn4_sigma_mm": 3.14,
+    "dn5_sigma_mm": 2.10,
+    "line_width_mm": 15.0,
+    "line_detect_level": 0.5
+  },
+
+  "update_interval_ms": 10,
+  "telemetry_interval_ms": 10
+}
