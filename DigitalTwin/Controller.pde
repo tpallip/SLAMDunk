@@ -55,7 +55,7 @@ class Controller_c {
     lineSpeedMmS = cfg.getFloat("line_speed_mm_s", 120);
     lineGainMmS = cfg.getFloat("line_gain_mm_s", 55);
     lineMinMmS = cfg.getFloat("line_min_mm_s", 40);
-    lineKiMmS = cfg.getFloat("line_ki_mm_s", 0);
+    lineKiMmS = cfg.getFloat("line_ki_mm_s", 200);
     lineStartRampMs = cfg.getFloat("line_start_ramp_ms", 0);
     speedWindowMs = cfg.getFloat("speed_window_ms", 80);
     leftSpeed = speedController(cfg, "left");

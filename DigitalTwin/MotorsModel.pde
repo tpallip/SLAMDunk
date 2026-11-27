@@ -8,10 +8,15 @@ class MotorsModel_c {
   MotorModel_c right;
 
   MotorsModel_c(JSONObject cfg) {
+    // measured dead time while moving, bench/motors_summary.md (1.7_step_response):
+    // up 59 / 56 ms, down 40 / 50 ms (left / right). Not a robot setting, so
+    // it isn't in lokum.json; batch runs can override it (motor_dead_time_ms=0
+    // is the old model).
+    int deadMs = (int) cfg.getFloat("motor_dead_time_ms", 50);
     left = new MotorModel_c(cfg.getFloat("left_ff_offset_pwm", 0), cfg.getFloat("left_ff_mm_s_per_pwm", 1.25),
-      cfg.getFloat("left_run_min_pwm", 0));
+      cfg.getFloat("left_run_min_pwm", 0), deadMs);
     right = new MotorModel_c(cfg.getFloat("right_ff_offset_pwm", 0), cfg.getFloat("right_ff_mm_s_per_pwm", 1.25),
-      cfg.getFloat("right_run_min_pwm", 0));
+      cfg.getFloat("right_run_min_pwm", 0), deadMs);
   }
 
   void setPWM(float leftPwm, float rightPwm) {
@@ -36,13 +41,20 @@ class MotorModel_c {
   final float LAG_MS = 70;
 
   float offsetPwm, mmPerSecPerPwm, minPwm;
-  int pwm = 0;
+  int pwm = 0;       // PWM the controller last set
+  int applied = 0;   // PWM the wheel is responding to, deadMs later
   float speedMmS = 0;
+  int deadMs;
+  // PWM history, one slot per ms, for the dead time
+  int[] history;
+  int head = 0;
 
-  MotorModel_c(float offsetPwmIn, float mmPerSecPerPwmIn, float minPwmIn) {
+  MotorModel_c(float offsetPwmIn, float mmPerSecPerPwmIn, float minPwmIn, int deadMsIn) {
     offsetPwm = offsetPwmIn;
     mmPerSecPerPwm = mmPerSecPerPwmIn;
     minPwm = minPwmIn;
+    deadMs = max(0, deadMsIn);
+    history = new int[deadMs + 1];
   }
 
   // the robot truncates PWM to an int
@@ -50,16 +62,23 @@ class MotorModel_c {
 
   void reset() {
     pwm = 0;
+    applied = 0;
     speedMmS = 0;
+    java.util.Arrays.fill(history, 0);
   }
 
   float steadySpeed() {
-    if (abs(pwm) < minPwm) return 0;
-    float v = max(0, (abs(pwm) - offsetPwm) * mmPerSecPerPwm);
-    return pwm > 0 ? v : -v;
+    if (abs(applied) < minPwm) return 0;
+    float v = max(0, (abs(applied) - offsetPwm) * mmPerSecPerPwm);
+    return applied > 0 ? v : -v;
   }
 
   void update(int dtMs) {
-    speedMmS += (steadySpeed() - speedMmS) * (1 - exp(-dtMs / LAG_MS));
+    for (int k = 0; k < dtMs; k++) {
+      history[head] = pwm;
+      head = (head + 1) % history.length;
+      applied = history[head];   // the oldest entry: deadMs ago
+      speedMmS += (steadySpeed() - speedMmS) * (1 - exp(-1.0 / LAG_MS));
+    }
   }
 }

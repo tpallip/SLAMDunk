@@ -1,7 +1,8 @@
 """Printable course for the path reproduction test.
 
 Start pad -> line -> end pad, drawn at 1:1. Writes a full-size PDF, the same
-course tiled over A4 pages, a PNG preview and the line centreline as CSV.
+course tiled over A4 pages, a PNG preview, the line centreline as CSV and a
+1 px/mm surface PNG for the DigitalTwin.
 
     python3 tools/path_course.py [a1|a4x6] [out_dir]
 """
@@ -269,6 +270,23 @@ def tiles(line, start, end, path, sheet, all_tiles=False, page=A4, margin=A4_MAR
     return len(used), rows * cols
 
 
+def surface_png(line, start, end, path, sheet):
+    """Twin map: the printed sheet at 1 px = 1 mm, greyscale."""
+    SHEET_W, SHEET_H = sheet
+    dpi = MM_PER_IN  # one pixel per mm
+    fig = plt.figure(figsize=(SHEET_W / MM_PER_IN, SHEET_H / MM_PER_IN), dpi=dpi)
+    fig.patch.set_facecolor("white")
+    ax = sheet_axes(fig, 0, 0, SHEET_W, SHEET_H)
+    ax.set_xlim(0, SHEET_W)
+    ax.set_ylim(0, SHEET_H)
+    draw_course(ax, line, start, end)
+    fig.savefig(path, dpi=dpi)
+    plt.close(fig)
+    # drop alpha and colour so the twin sees plain grey levels
+    from PIL import Image
+    Image.open(path).convert("L").save(path)
+
+
 def write_csv(line, start, path):
     """Line centreline in the start frame: axle on the start pad at the origin,
     x along the start heading. Matches odometry zeroed on the start pad."""
@@ -300,6 +318,7 @@ def main():
     n, total = tiles(line, start, end, out / "course_A4_tiles.pdf", sheet,
                      course.get("print_blank_tiles", False))
     write_csv(line, start, out / "course_centreline.csv")
+    surface_png(line, start, end, out / "surface_path.png", sheet)
 
     length = np.hypot(np.diff(line[:, 0]), np.diff(line[:, 1])).sum()
     ex, ey, eth = end

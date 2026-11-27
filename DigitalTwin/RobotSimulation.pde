@@ -13,7 +13,7 @@ class Robot_c {
 
   float leftRadiusMm, rightRadiusMm, separationMm;
   long simulationMillis = 0;
-  PImage surfaceImage;
+  SurfaceField_c surfaceField;
   final float surfaceOffsetX;
   final float surfaceOffsetY;
   RobotSurface_c surface = new RobotSurface_c();
@@ -23,19 +23,25 @@ class Robot_c {
   RobotPose_c truth = new RobotPose_c();
   float leftCounts = 0, rightCounts = 0;  // the encoders report the whole part
 
-  Robot_c(JSONObject cfg, PImage surfaceIn, float surfaceOffsetXIn, float surfaceOffsetYIn) {
+  // mapLineWidthMm: the line's width on this map, for the sensors' spot model
+  Robot_c(JSONObject cfg, PImage surfaceIn, float surfaceOffsetXIn, float surfaceOffsetYIn,
+    float mapLineWidthMm) {
     leftRadiusMm = cfg.getFloat("left_wheel_radius_mm", 16.0);
     rightRadiusMm = cfg.getFloat("right_wheel_radius_mm", 16.0);
     separationMm = cfg.getFloat("wheel_separation_mm", 90.0);
-    surfaceImage = surfaceIn;
+    surfaceField = new SurfaceField_c(surfaceIn);
     surfaceOffsetX = surfaceOffsetXIn;
     surfaceOffsetY = surfaceOffsetYIn;
     motors = new MotorsModel_c(cfg);
-    // measured sensor levels, the same ones the robot normalises with
+    // measured sensor levels, the same ones the robot normalises with, and
+    // each sensor's measured spot (no _surface section: point sensors)
+    JSONObject spot = cfg.hasKey("_surface") ? cfg.getJSONObject("_surface") : null;
+    float shift = spot != null ? (mapLineWidthMm - spot.getFloat("line_width_mm", mapLineWidthMm)) / 2 : 0;
     for (int i = 0; i < 5; i++) {
       String dn = "dn" + (i + 1);
+      float sigma = spot != null ? spot.getFloat(dn + "_sigma_mm", 0) : 0;
       sensors[i] = new SurfaceSensorModel_c(dn.toUpperCase(), SENSOR_X[i], SENSOR_Y[i],
-        cfg.getFloat(dn + "_white", 400), cfg.getFloat(dn + "_black", 2000));
+        cfg.getFloat(dn + "_white", 400), cfg.getFloat(dn + "_black", 2000), sigma, shift);
     }
     resetForRun(0, 0, -PI / 2);
   }
@@ -45,7 +51,7 @@ class Robot_c {
 
   void getSurfaceSensors() {
     for (int i = 0; i < sensors.length; i++) {
-      surface.reading[i] = sensors[i].sample(surfaceImage, surfaceOffsetX, surfaceOffsetY,
+      surface.reading[i] = sensors[i].sample(surfaceField, surfaceOffsetX, surfaceOffsetY,
         truth.x, truth.y, truth.theta);
     }
   }

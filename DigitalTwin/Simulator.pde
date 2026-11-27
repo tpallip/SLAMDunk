@@ -28,9 +28,13 @@ class Simulator {
    * so its x axis points the way it faces. Live poses are taken relative to
    * the robot's pose at start and placed on the map from here; see toMap().
    */
-  final float homeX = 0.0;
-  final float homeY = 0.0;
+  float homeX = 0.0;
+  float homeY = 0.0;
   float homeTheta = -PI / 2.0;
+  // "a3": rectangle course (surface.png), "path": path reproduction course
+  String course = "a3";
+  // the line's width on the map, measured: surface.png 19.0, surface_path.png 18.5
+  float mapLineWidthMm = 19.0;
   final int tcpConnectTimeoutMs = 250;
   final float minimumZoom = 0.25;
   final float maximumZoom = 4.0;
@@ -39,8 +43,8 @@ class Simulator {
   final String logDir = "../logs";
 
   /** @brief Surface-image centre in world coordinates, in mm. */
-  final float surfaceOffsetX;
-  final float surfaceOffsetY;
+  float surfaceOffsetX;
+  float surfaceOffsetY;
 
   PImage surfaceImage;
   // Cache only the currently visible part of the 1 px/mm map. This avoids
@@ -104,9 +108,7 @@ class Simulator {
     strokeJoin(ROUND);
     surfaceImage = loadSurfaceImage();
     // same settings file the logger sends to the robot
-    JSONObject cfg = applet.loadJSONObject(applet.sketchPath("../config/" + robotId + ".json"));
-    robot = new Robot_c(cfg, surfaceImage, surfaceOffsetX, surfaceOffsetY);
-    controller = new Controller_c(cfg);
+    useConfig(loadConfig());
     startRun(); // Sandbox starts immediately.
     lastSimulationUpdateMs = millis();
 
@@ -124,6 +126,42 @@ class Simulator {
     encoderGraph.addSeries("TCP L", color(145, 60, 190));
     encoderGraph.addSeries("TCP R", color(20, 150, 150));
 
+  }
+
+  // Swap the map and home pose. The path course (a4x6, 570 x 554 mm) has its
+  // start pad axle at (95, 100) mm on the sheet facing +x; the offset puts
+  // that at the world origin. Keeps the current config.
+  void useCourse(String name, JSONObject cfg) {
+    course = name;
+    if (name.equals("path")) {
+      surfaceImage = loadImage("surface_path.png");
+      mapLineWidthMm = 18.5;
+      surfaceOffsetX = surfaceImage.width / 2.0 - 95.0;
+      surfaceOffsetY = surfaceImage.height / 2.0 - 100.0;
+      homeX = 0.0;
+      homeY = 0.0;
+      homeTheta = 0.0;
+    } else {
+      surfaceImage = loadSurfaceImage();
+      mapLineWidthMm = 19.0;
+      surfaceOffsetX = SURFACE_OFFSET_X_MM;
+      surfaceOffsetY = SURFACE_OFFSET_Y_MM;
+      homeX = 0.0;
+      homeY = 0.0;
+      homeTheta = -PI / 2.0;
+    }
+    surfaceViewportCache = null;
+    useConfig(cfg);
+  }
+
+  JSONObject loadConfig() {
+    return applet.loadJSONObject(applet.sketchPath("../config/" + robotId + ".json"));
+  }
+
+  // new robot model and controller from these settings
+  void useConfig(JSONObject cfg) {
+    robot = new Robot_c(cfg, surfaceImage, surfaceOffsetX, surfaceOffsetY, mapLineWidthMm);
+    controller = new Controller_c(cfg);
   }
 
   /** @brief Updates TCP, advances fixed-step model time, and records graphs. */
@@ -176,7 +214,7 @@ class Simulator {
     String stamp = timestamp();
     for (int i = 0; i < runs; i++) {
       randomSeed(i);
-      String way = homeTheta > 0 ? "cw" : "acw";
+      String way = course.equals("path") ? "path" : (homeTheta > 0 ? "cw" : "acw");
       startRun("twin_" + stamp + "_" + way + "_seed" + i + ".csv");
       for (int k = 0; k < seconds * 1000 / simulationUpdateIntervalMs; k++) step();
       closeRunLog();
@@ -266,7 +304,12 @@ class Simulator {
       - surfaceImage.width / 2.0;
     float worldY = surfaceOffsetY + surfaceImage.height / 2.0
       - (surfaceCacheY + surfaceCacheHeight / 2.0);
-    image(surfaceViewportCache, worldX, worldY);
+    // the view has world y up, the image has rows going down: flip it back
+    pushMatrix();
+    translate(worldX, worldY);
+    scale(1, -1);
+    image(surfaceViewportCache, 0, 0);
+    popMatrix();
   }
 
   void drawGhost() {
@@ -288,6 +331,11 @@ class Simulator {
     if (pressedKey == 't' || pressedKey == 'T') trackRobot = !trackRobot;
     if ((pressedKey == 'm' || pressedKey == 'M') && !liveRunning) toggleMode();
     if ((pressedKey == 'r' || pressedKey == 'R') && simulatorMode == SANDBOX) startRun();
+    if ((pressedKey == 'c' || pressedKey == 'C') && !liveRunning) {
+      useCourse(course.equals("path") ? "a3" : "path", loadConfig());
+      closeRunLog();
+      if (simulatorMode == SANDBOX) startRun();
+    }
     if (pressedKey == '+' || pressedKey == '=') zoom = min(maximumZoom, zoom * 1.2);
     if (pressedKey == '-') zoom = max(minimumZoom, zoom / 1.2);
 
@@ -374,7 +422,8 @@ class Simulator {
       + "   Log: " + (runLog == null ? "off" : runLogName),
       margin, margin + lineHeight, contentWidth, lineHeight);
     text("+/-: zoom   Arrows: pan   T: tracking "
-      + (trackRobot ? "on" : "off") + "   G: telemetry   M: mode   R: restart run",
+      + (trackRobot ? "on" : "off") + "   G: telemetry   M: mode   R: restart run"
+      + "   C: course (" + course + ")",
       margin, margin + lineHeight * 2, contentWidth, lineHeight);
     text(tcpStatus, margin, margin + lineHeight * 3, contentWidth, lineHeight);
     text(liveStatus(), margin, margin + lineHeight * 4, contentWidth, lineHeight);

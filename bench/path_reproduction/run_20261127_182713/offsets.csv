@@ -1,0 +1,1775 @@
+run,along_mm,line_offset_mm
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.0,-4.50
+record (follower),0.1,-4.50
+record (follower),0.3,-4.50
+record (follower),0.3,-4.50
+record (follower),0.6,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),0.7,-4.50
+record (follower),1.0,-4.50
+record (follower),1.1,-4.50
+record (follower),1.3,-4.50
+record (follower),1.6,-4.50
+record (follower),1.9,-4.50
+record (follower),2.3,-4.50
+record (follower),2.7,-4.50
+record (follower),3.3,-4.50
+record (follower),3.8,-4.50
+record (follower),4.6,-4.50
+record (follower),5.1,-4.50
+record (follower),5.8,-4.50
+record (follower),6.6,-4.50
+record (follower),7.4,4.67
+record (follower),8.3,4.75
+record (follower),9.1,4.57
+record (follower),10.1,3.47
+record (follower),11.3,1.77
+record (follower),12.3,0.20
+record (follower),13.4,-0.66
+record (follower),14.7,-0.69
+record (follower),16.0,-0.83
+record (follower),17.2,-0.98
+record (follower),18.7,-1.15
+record (follower),20.1,-1.32
+record (follower),21.5,-1.54
+record (follower),23.0,-1.54
+record (follower),24.7,-1.56
+record (follower),26.2,-1.62
+record (follower),27.7,-1.36
+record (follower),29.4,-1.45
+record (follower),31.1,-1.45
+record (follower),32.8,-1.11
+record (follower),34.4,-1.15
+record (follower),36.2,-1.01
+record (follower),37.9,-0.72
+record (follower),39.6,-0.45
+record (follower),41.8,-0.09
+record (follower),43.6,0.22
+record (follower),45.3,0.61
+record (follower),47.3,0.98
+record (follower),49.3,1.25
+record (follower),51.2,1.63
+record (follower),53.0,1.70
+record (follower),55.0,1.93
+record (follower),56.9,2.16
+record (follower),58.7,2.15
+record (follower),60.7,2.05
+record (follower),62.6,2.15
+record (follower),64.6,1.86
+record (follower),66.6,1.59
+record (follower),68.4,1.25
+record (follower),70.3,0.91
+record (follower),72.1,0.62
+record (follower),74.1,0.57
+record (follower),76.1,-0.00
+record (follower),77.8,-0.41
+record (follower),79.8,-0.84
+record (follower),81.7,-0.90
+record (follower),83.4,-1.02
+record (follower),85.1,-1.08
+record (follower),87.0,-1.09
+record (follower),88.7,-1.16
+record (follower),90.4,-0.85
+record (follower),92.0,-0.80
+record (follower),93.7,-0.41
+record (follower),95.4,0.08
+record (follower),97.2,0.75
+record (follower),98.9,1.45
+record (follower),100.8,2.22
+record (follower),102.4,2.89
+record (follower),103.9,3.43
+record (follower),105.6,4.14
+record (follower),107.5,4.50
+record (follower),109.2,5.25
+record (follower),110.9,5.67
+record (follower),112.6,6.16
+record (follower),114.3,6.53
+record (follower),116.2,6.61
+record (follower),117.9,6.69
+record (follower),119.6,6.81
+record (follower),121.5,6.90
+record (follower),123.2,6.82
+record (follower),125.0,6.78
+record (follower),126.7,6.49
+record (follower),128.6,6.58
+record (follower),130.4,6.34
+record (follower),132.5,6.06
+record (follower),134.2,5.74
+record (follower),136.0,5.58
+record (follower),137.7,5.21
+record (follower),139.6,4.68
+record (follower),141.4,4.12
+record (follower),143.3,3.55
+record (follower),145.0,3.13
+record (follower),146.8,2.51
+record (follower),148.4,2.04
+record (follower),150.3,1.16
+record (follower),151.8,0.35
+record (follower),153.5,-0.29
+record (follower),155.4,-1.01
+record (follower),156.8,-1.31
+record (follower),158.4,-1.67
+record (follower),160.0,-1.92
+record (follower),161.5,-2.15
+record (follower),163.1,-2.25
+record (follower),164.7,-2.01
+record (follower),166.4,-1.77
+record (follower),168.1,-1.77
+record (follower),169.8,-1.45
+record (follower),171.5,-0.95
+record (follower),173.2,-0.09
+record (follower),174.9,0.99
+record (follower),176.6,2.09
+record (follower),178.4,3.05
+record (follower),179.9,3.48
+record (follower),181.5,4.03
+record (follower),183.3,4.89
+record (follower),185.1,5.49
+record (follower),186.6,5.97
+record (follower),188.5,6.22
+record (follower),190.3,6.60
+record (follower),192.0,6.82
+record (follower),194.0,6.91
+record (follower),195.7,7.03
+record (follower),197.5,7.22
+record (follower),199.5,7.03
+record (follower),201.2,6.80
+record (follower),203.2,6.68
+record (follower),204.9,6.48
+record (follower),206.7,6.42
+record (follower),208.6,6.04
+record (follower),210.6,5.86
+record (follower),212.4,5.29
+record (follower),214.3,5.05
+record (follower),216.3,4.41
+record (follower),218.0,3.81
+record (follower),219.8,3.24
+record (follower),221.7,2.63
+record (follower),223.4,1.87
+record (follower),225.1,1.05
+record (follower),226.8,-0.07
+record (follower),228.5,-0.72
+record (follower),230.4,-1.46
+record (follower),232.0,-2.02
+record (follower),233.7,-2.36
+record (follower),235.4,-2.88
+record (follower),237.0,-3.21
+record (follower),238.7,-3.51
+record (follower),240.4,-3.67
+record (follower),242.1,-3.73
+record (follower),243.8,-3.75
+record (follower),245.4,-3.74
+record (follower),247.1,-3.76
+record (follower),248.6,-3.70
+record (follower),250.4,-3.64
+record (follower),252.1,-3.38
+record (follower),253.6,-3.26
+record (follower),255.5,-2.91
+record (follower),257.0,-2.58
+record (follower),258.8,-2.20
+record (follower),260.3,-2.03
+record (follower),261.9,-1.63
+record (follower),263.8,-1.78
+record (follower),265.5,-1.65
+record (follower),267.2,-1.81
+record (follower),268.9,-1.90
+record (follower),270.6,-2.18
+record (follower),272.4,-2.66
+record (follower),274.3,-3.20
+record (follower),275.9,-3.70
+record (follower),277.6,-4.39
+record (follower),279.3,-4.88
+record (follower),281.1,-5.47
+record (follower),282.9,-5.84
+record (follower),284.6,-6.39
+record (follower),286.3,-6.97
+record (follower),288.0,-7.41
+record (follower),289.7,-7.38
+record (follower),291.3,-7.99
+record (follower),292.8,-8.38
+record (follower),294.5,-8.71
+record (follower),296.1,-9.02
+record (follower),297.7,-9.29
+record (follower),299.4,-9.26
+record (follower),301.0,-9.53
+record (follower),302.8,-9.07
+record (follower),304.4,-9.01
+record (follower),305.9,-8.84
+record (follower),307.5,-8.74
+record (follower),308.9,-8.45
+record (follower),310.4,-8.10
+record (follower),311.8,-7.76
+record (follower),313.4,-7.86
+record (follower),314.8,-7.37
+record (follower),316.2,-7.20
+record (follower),317.8,-7.06
+record (follower),319.2,-7.09
+record (follower),320.8,-6.97
+record (follower),322.2,-6.88
+record (follower),323.6,-6.75
+record (follower),325.2,-6.66
+record (follower),326.6,-6.73
+record (follower),328.0,-6.56
+record (follower),329.8,-6.67
+record (follower),331.2,-6.66
+record (follower),332.8,-6.86
+record (follower),334.3,-6.56
+record (follower),335.9,-6.64
+record (follower),337.5,-6.36
+record (follower),338.9,-6.37
+record (follower),340.6,-6.19
+record (follower),342.0,-6.03
+record (follower),343.7,-5.85
+record (follower),345.3,-5.71
+record (follower),346.7,-5.55
+record (follower),348.3,-5.26
+record (follower),349.9,-5.18
+record (follower),351.3,-4.91
+record (follower),352.9,-4.47
+record (follower),354.3,-4.03
+record (follower),355.8,-3.62
+record (follower),357.6,-2.78
+record (follower),359.1,-2.41
+record (follower),360.7,-1.71
+record (follower),362.3,-0.62
+record (follower),364.0,0.28
+record (follower),365.8,1.20
+record (follower),367.4,1.81
+record (follower),369.3,2.21
+record (follower),371.1,2.34
+record (follower),372.7,2.49
+record (follower),374.7,2.63
+record (follower),376.4,2.29
+record (follower),378.2,2.10
+record (follower),380.1,1.74
+record (follower),381.9,0.60
+record (follower),383.8,-0.83
+record (follower),385.6,-2.30
+record (follower),387.4,-3.34
+record (follower),389.1,-4.27
+record (follower),390.8,-4.53
+record (follower),392.6,-5.07
+record (follower),394.2,-5.40
+record (follower),396.2,-5.60
+record (follower),397.6,-5.85
+record (follower),399.2,-6.09
+record (follower),400.9,-6.20
+record (follower),402.5,-6.27
+record (follower),404.0,-6.09
+record (follower),405.6,-5.92
+record (follower),407.3,-5.71
+record (follower),409.0,-5.25
+record (follower),410.5,-4.60
+record (follower),412.0,-3.61
+record (follower),413.7,-2.76
+record (follower),415.3,-1.67
+record (follower),416.9,-0.39
+record (follower),418.6,1.53
+record (follower),420.1,3.07
+record (follower),421.6,3.69
+record (follower),423.3,5.34
+record (follower),424.9,6.52
+record (follower),426.4,7.53
+record (follower),428.1,8.58
+record (follower),429.8,9.53
+record (follower),431.7,10.12
+record (follower),433.3,10.46
+record (follower),435.0,10.81
+record (follower),436.7,11.41
+record (follower),438.3,12.38
+record (follower),440.0,14.46
+record (follower),441.5,15.52
+record (follower),443.1,15.79
+record (follower),444.4,15.89
+record (follower),445.5,16.10
+record (follower),446.7,15.81
+record (follower),447.7,15.10
+record (follower),448.4,14.83
+record (follower),449.4,13.00
+record (follower),450.2,11.89
+record (follower),450.9,11.45
+record (follower),451.8,11.14
+record (follower),452.4,10.81
+record (follower),452.9,10.83
+record (follower),453.5,10.54
+record (follower),453.8,10.30
+record (follower),454.2,10.14
+record (follower),454.6,9.84
+record (follower),454.9,9.53
+record (follower),455.4,9.21
+record (follower),455.5,8.89
+record (follower),455.8,8.31
+record (follower),455.9,7.79
+record (follower),456.2,7.11
+record (follower),456.6,6.48
+record (follower),456.9,5.85
+record (follower),457.4,4.99
+record (follower),457.9,4.04
+record (follower),458.6,3.02
+record (follower),459.2,2.18
+record (follower),459.9,1.53
+record (follower),460.6,0.91
+record (follower),461.5,0.35
+record (follower),462.4,0.10
+record (follower),463.2,-0.51
+record (follower),464.2,-0.98
+record (follower),465.2,-1.26
+record (follower),466.3,-1.43
+record (follower),467.3,-1.54
+record (follower),468.5,-1.60
+record (follower),469.6,-1.36
+record (follower),471.0,-1.42
+record (follower),472.2,-0.94
+record (follower),473.8,-0.74
+record (follower),475.2,-0.28
+record (follower),476.6,0.64
+record (follower),478.3,1.55
+record (follower),479.9,2.42
+record (follower),481.5,3.56
+record (follower),483.2,4.52
+record (follower),485.0,5.68
+record (follower),486.7,6.72
+record (follower),488.4,7.18
+record (follower),490.3,7.63
+record (follower),492.3,8.37
+record (follower),494.0,9.27
+record (follower),496.0,9.57
+record (follower),497.8,10.01
+record (follower),499.7,10.62
+record (follower),501.4,10.72
+record (follower),503.3,10.86
+record (follower),505.0,10.78
+record (follower),506.4,11.07
+record (follower),508.0,11.65
+record (follower),509.4,11.92
+record (follower),510.7,13.20
+record (follower),511.7,11.70
+record (follower),512.8,11.35
+record (follower),513.8,11.33
+record (follower),514.8,11.07
+record (follower),515.5,11.07
+record (follower),516.2,10.53
+record (follower),517.1,10.30
+record (follower),517.8,9.90
+record (follower),518.5,9.58
+record (follower),519.2,9.40
+record (follower),519.8,9.09
+record (follower),520.4,8.96
+record (follower),520.8,8.74
+record (follower),521.4,8.63
+record (follower),521.8,8.44
+record (follower),522.4,8.09
+record (follower),522.9,7.87
+record (follower),523.7,7.56
+record (follower),524.2,7.11
+record (follower),524.9,6.68
+record (follower),525.6,6.43
+record (follower),526.6,5.93
+record (follower),527.8,5.36
+record (follower),528.6,4.77
+record (follower),529.6,4.41
+record (follower),530.6,4.16
+record (follower),531.8,3.65
+record (follower),532.8,3.37
+record (follower),533.9,3.27
+record (follower),535.2,2.86
+record (follower),536.6,2.57
+record (follower),537.9,2.42
+record (follower),539.5,2.29
+record (follower),541.1,2.24
+record (follower),542.8,2.33
+record (follower),544.5,2.22
+record (follower),546.2,2.14
+record (follower),548.0,2.42
+record (follower),549.9,2.68
+record (follower),551.9,2.94
+record (follower),553.9,3.14
+record (follower),556.0,3.85
+record (follower),557.9,4.39
+record (follower),559.7,4.68
+record (follower),561.9,5.24
+record (follower),563.9,5.88
+record (follower),566.0,6.24
+record (follower),568.0,6.68
+record (follower),570.0,7.13
+record (follower),572.1,7.53
+record (follower),574.0,7.73
+record (follower),576.1,8.26
+record (follower),578.1,8.52
+record (follower),580.1,8.76
+record (follower),582.1,8.89
+record (follower),584.1,9.11
+record (follower),586.0,9.16
+record (follower),588.0,9.13
+record (follower),590.0,9.26
+record (follower),591.8,9.12
+record (follower),593.8,9.10
+record (follower),595.8,9.01
+record (follower),597.5,8.85
+record (follower),599.4,8.87
+record (follower),601.2,8.59
+record (follower),603.1,8.38
+record (follower),604.8,8.26
+record (follower),606.8,7.98
+record (follower),608.3,7.56
+record (follower),610.2,7.30
+record (follower),612.0,6.90
+record (follower),613.8,6.59
+record (follower),615.6,6.39
+record (follower),617.2,5.80
+record (follower),619.0,5.57
+record (follower),620.9,5.08
+record (follower),622.7,4.41
+record (follower),624.6,3.81
+record (follower),626.3,3.22
+record (follower),628.2,2.62
+record (follower),629.7,1.78
+record (follower),631.7,1.28
+record (follower),633.4,0.52
+record (follower),635.1,-0.30
+record (follower),637.0,-0.98
+record (follower),638.6,-1.57
+record (follower),640.3,-2.05
+record (follower),642.0,-2.45
+record (follower),643.7,-2.72
+record (follower),645.4,-2.74
+record (follower),647.1,-2.83
+record (follower),648.7,-2.42
+record (follower),650.3,-2.70
+record (follower),652.0,-2.54
+record (follower),653.5,-2.17
+record (follower),655.2,-1.73
+record (follower),657.0,-1.10
+record (follower),658.7,-0.09
+record (follower),660.2,0.97
+record (follower),661.8,2.13
+record (follower),663.8,2.94
+record (follower),665.4,3.50
+record (follower),667.2,3.95
+record (follower),668.9,4.22
+record (follower),670.6,4.68
+record (follower),672.5,5.06
+record (follower),674.2,5.15
+record (follower),676.1,5.26
+record (follower),677.9,5.03
+record (follower),679.8,4.76
+record (follower),681.6,4.43
+record (follower),683.3,3.85
+record (follower),685.3,3.32
+record (follower),687.2,3.05
+record (follower),689.0,2.26
+record (follower),690.9,1.39
+record (follower),692.7,0.08
+record (follower),694.6,-0.97
+record (follower),696.4,-2.05
+record (follower),698.2,-3.14
+record (follower),700.0,-3.99
+record (follower),701.7,-4.84
+record (follower),703.3,-5.34
+record (follower),704.9,-5.86
+record (follower),706.3,-6.26
+record (follower),707.9,-6.63
+record (follower),709.6,-7.19
+record (follower),711.0,-7.48
+record (follower),712.6,-7.54
+record (follower),714.3,-7.53
+record (follower),715.8,-7.52
+record (follower),717.5,-7.50
+record (follower),719.3,-6.96
+record (follower),720.8,-6.64
+record (follower),722.5,-6.48
+record (follower),724.1,-6.11
+record (follower),725.7,-5.78
+record (follower),727.4,-5.37
+record (follower),729.1,-4.74
+record (follower),730.7,-4.18
+record (follower),732.4,-3.59
+record (follower),734.1,-2.95
+record (follower),735.6,-2.43
+record (follower),737.4,-2.02
+record (follower),739.1,-1.48
+record (follower),740.8,-1.07
+record (follower),742.5,-0.54
+record (follower),744.5,-0.17
+record (follower),746.1,0.14
+record (follower),747.9,0.52
+record (follower),749.8,0.56
+record (follower),751.5,0.56
+record (follower),753.3,0.25
+record (follower),755.0,-0.05
+record (follower),756.8,-0.30
+record (follower),758.8,-0.88
+record (follower),760.5,-1.45
+record (follower),762.3,-2.01
+record (follower),764.0,-2.58
+record (follower),765.9,-2.94
+record (follower),767.7,-3.73
+record (follower),769.3,-4.38
+record (follower),771.0,-4.99
+record (follower),772.7,-5.47
+record (follower),774.4,-5.62
+record (follower),776.1,-5.91
+record (follower),777.7,-6.01
+record (follower),779.4,-6.04
+record (follower),781.0,-5.93
+record (follower),782.6,-5.75
+record (follower),784.1,-5.62
+record (follower),785.7,-5.19
+record (follower),787.3,-4.71
+record (follower),788.8,-4.04
+record (follower),790.4,-3.44
+record (follower),792.1,-2.51
+record (follower),793.8,-1.59
+record (follower),795.5,-1.28
+record (follower),797.1,-0.39
+record (follower),798.8,0.66
+record (follower),800.4,1.73
+record (follower),802.1,2.46
+record (follower),803.9,3.07
+record (follower),805.5,3.50
+record (follower),807.4,3.87
+record (follower),809.1,4.02
+record (follower),810.9,4.18
+record (follower),812.8,4.22
+record (follower),814.5,4.09
+record (follower),816.3,3.85
+record (follower),818.1,3.51
+record (follower),819.9,2.82
+record (follower),821.9,2.35
+record (follower),823.9,1.62
+record (follower),825.6,0.57
+record (follower),827.5,-0.51
+record (follower),829.3,-1.77
+record (follower),831.2,-2.04
+record (follower),832.9,-3.25
+record (follower),834.6,-4.26
+record (follower),836.2,-5.04
+record (follower),837.7,-5.60
+record (follower),839.3,-5.93
+record (follower),840.9,-6.41
+record (follower),842.4,-6.59
+record (follower),843.9,-6.67
+record (follower),845.4,-6.74
+record (follower),847.0,-6.46
+record (follower),848.6,-6.37
+record (follower),850.0,-5.93
+record (follower),851.6,-5.86
+record (follower),853.1,-5.53
+record (follower),854.7,-5.04
+record (follower),856.4,-4.40
+record (follower),858.1,-3.62
+record (follower),859.5,-2.79
+record (follower),861.1,-1.87
+record (follower),862.8,-0.82
+record (follower),864.4,0.35
+record (follower),866.1,1.02
+record (follower),867.8,1.91
+record (follower),869.5,2.91
+record (follower),871.2,3.53
+record (follower),873.0,3.96
+record (follower),874.9,4.43
+record (follower),876.7,4.84
+record (follower),878.5,5.03
+record (follower),880.2,4.98
+record (follower),882.2,4.85
+record (follower),884.1,4.51
+record (follower),885.9,4.29
+record (follower),887.9,3.82
+record (follower),889.8,3.29
+record (follower),891.6,2.55
+record (follower),893.6,1.49
+record (follower),895.5,0.18
+record (follower),897.3,-1.02
+record (follower),899.3,-2.00
+record (follower),901.0,-2.80
+record (follower),902.9,-4.17
+record (follower),904.5,-4.67
+record (follower),906.0,-5.40
+record (follower),907.6,-5.83
+record (follower),909.3,-6.30
+record (follower),910.9,-6.45
+record (follower),912.6,-6.54
+record (follower),914.1,-6.59
+record (follower),915.9,-6.44
+record (follower),917.3,-6.28
+record (follower),918.9,-6.02
+record (follower),920.6,-5.85
+record (follower),922.0,-5.35
+record (follower),923.6,-4.58
+record (follower),925.3,-4.25
+record (follower),927.0,-3.51
+record (follower),928.3,-2.69
+record (follower),930.0,-2.10
+record (follower),931.5,-0.97
+record (follower),933.1,4.75
+record (follower),934.7,-4.49
+record (follower),936.4,-4.50
+record (follower),938.2,-4.50
+record (follower),940.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.0,-4.50
+replay_11,0.1,-4.50
+replay_11,0.3,-4.50
+replay_11,0.3,-4.50
+replay_11,0.3,-4.50
+replay_11,0.3,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.4,-4.50
+replay_11,0.6,-4.50
+replay_11,0.6,-4.50
+replay_11,0.7,-4.50
+replay_11,1.0,-4.50
+replay_11,1.3,-4.50
+replay_11,1.6,-4.50
+replay_11,2.0,-4.50
+replay_11,2.7,-4.50
+replay_11,3.3,-4.50
+replay_11,4.0,-4.50
+replay_11,4.6,-4.50
+replay_11,5.7,-4.50
+replay_11,6.6,-4.50
+replay_11,7.4,-4.50
+replay_11,8.1,-4.50
+replay_11,9.6,4.69
+replay_11,10.6,4.76
+replay_11,11.3,4.38
+replay_11,12.7,2.02
+replay_11,13.7,1.35
+replay_11,14.8,0.17
+replay_11,15.8,0.06
+replay_11,17.0,0.06
+replay_11,18.2,0.11
+replay_11,19.4,0.03
+replay_11,21.1,0.20
+replay_11,22.0,0.33
+replay_11,23.9,0.31
+replay_11,25.1,0.44
+replay_11,26.9,0.38
+replay_11,28.1,0.68
+replay_11,30.4,0.59
+replay_11,31.7,0.73
+replay_11,33.6,0.61
+replay_11,34.8,0.76
+replay_11,36.9,0.72
+replay_11,39.2,0.70
+replay_11,40.2,0.78
+replay_11,42.8,0.61
+replay_11,44.3,0.63
+replay_11,45.9,0.39
+replay_11,48.3,0.38
+replay_11,49.6,0.01
+replay_11,52.2,-0.33
+replay_11,53.6,-0.47
+replay_11,55.9,-0.83
+replay_11,57.7,-1.14
+replay_11,59.3,-1.28
+replay_11,61.9,-1.78
+replay_11,63.0,-1.82
+replay_11,65.6,-2.10
+replay_11,66.7,-2.52
+replay_11,69.3,-2.94
+replay_11,70.6,-3.01
+replay_11,73.0,-3.17
+replay_11,74.3,-3.46
+replay_11,76.7,-3.48
+replay_11,78.1,-3.54
+replay_11,80.3,-3.45
+replay_11,81.8,-3.54
+replay_11,83.3,-3.34
+replay_11,85.5,-3.26
+replay_11,86.8,-3.12
+replay_11,89.2,-2.69
+replay_11,90.4,-2.56
+replay_11,92.7,-2.08
+replay_11,94.0,-2.01
+replay_11,96.1,-1.52
+replay_11,97.4,-1.40
+replay_11,99.7,-0.84
+replay_11,101.2,-0.80
+replay_11,102.8,-0.44
+replay_11,104.2,0.02
+replay_11,106.5,0.22
+replay_11,107.6,0.28
+replay_11,109.4,0.53
+replay_11,112.1,0.75
+replay_11,112.9,0.73
+replay_11,115.5,0.47
+replay_11,116.8,0.50
+replay_11,118.9,0.24
+replay_11,120.2,-0.29
+replay_11,122.5,-0.64
+replay_11,123.7,-1.25
+replay_11,125.9,-1.65
+replay_11,127.2,-2.07
+replay_11,129.4,-2.67
+replay_11,130.6,-3.06
+replay_11,132.9,-3.91
+replay_11,134.0,-4.18
+replay_11,136.1,-4.54
+replay_11,138.0,-5.08
+replay_11,139.3,-5.21
+replay_11,141.3,-5.47
+replay_11,142.3,-5.56
+replay_11,144.7,-5.61
+replay_11,145.7,-5.86
+replay_11,147.8,-5.70
+replay_11,149.4,-5.69
+replay_11,151.0,-5.60
+replay_11,152.6,-5.51
+replay_11,154.3,-5.34
+replay_11,156.0,-5.00
+replay_11,157.5,-4.62
+replay_11,159.2,-4.20
+replay_11,161.0,-3.70
+replay_11,162.4,-3.38
+replay_11,164.7,-2.55
+replay_11,166.2,-1.96
+replay_11,167.7,-1.39
+replay_11,169.5,-0.48
+replay_11,170.9,0.13
+replay_11,173.2,1.55
+replay_11,174.2,1.73
+replay_11,176.6,2.42
+replay_11,177.8,2.77
+replay_11,180.2,3.06
+replay_11,181.6,3.01
+replay_11,183.9,3.01
+replay_11,185.5,3.01
+replay_11,186.9,2.92
+replay_11,189.3,2.58
+replay_11,190.9,2.48
+replay_11,192.2,2.29
+replay_11,194.5,1.86
+replay_11,195.6,1.65
+replay_11,197.9,1.37
+replay_11,199.0,0.99
+replay_11,201.3,0.55
+replay_11,202.3,0.14
+replay_11,204.2,-0.51
+replay_11,206.2,-0.83
+replay_11,207.3,-1.00
+replay_11,209.4,-1.84
+replay_11,210.7,-2.12
+replay_11,212.1,-2.58
+replay_11,213.7,-2.95
+replay_11,215.0,-3.04
+replay_11,217.1,-3.46
+replay_11,218.3,-3.41
+replay_11,220.4,-3.83
+replay_11,221.4,-3.88
+replay_11,223.5,-4.09
+replay_11,224.7,-4.10
+replay_11,226.8,-4.14
+replay_11,228.1,-4.08
+replay_11,230.5,-4.09
+replay_11,231.5,-3.92
+replay_11,234.0,-3.72
+replay_11,235.5,-3.77
+replay_11,237.2,-3.36
+replay_11,238.8,-3.23
+replay_11,240.2,-3.08
+replay_11,242.8,-2.65
+replay_11,243.9,-2.44
+replay_11,246.1,-2.18
+replay_11,247.4,-2.18
+replay_11,249.6,-1.96
+replay_11,250.8,-1.91
+replay_11,253.1,-1.83
+replay_11,254.2,-1.86
+replay_11,256.5,-1.89
+replay_11,257.8,-2.09
+replay_11,259.8,-2.38
+replay_11,261.3,-2.62
+replay_11,262.6,-2.80
+replay_11,264.9,-3.38
+replay_11,266.0,-3.54
+replay_11,268.3,-4.00
+replay_11,269.9,-4.53
+replay_11,271.5,-5.01
+replay_11,273.3,-5.61
+replay_11,274.4,-5.68
+replay_11,276.7,-6.39
+replay_11,278.0,-6.68
+replay_11,280.2,-7.42
+replay_11,281.1,-7.48
+replay_11,283.6,-8.47
+replay_11,284.6,-8.74
+replay_11,286.7,-9.26
+replay_11,287.8,-9.65
+replay_11,290.1,-9.98
+replay_11,291.6,-10.28
+replay_11,293.1,-10.57
+replay_11,294.7,-10.48
+replay_11,296.8,-11.48
+replay_11,298.8,-11.16
+replay_11,300.4,-11.24
+replay_11,302.1,-13.40
+replay_11,303.5,-11.58
+replay_11,305.8,-11.54
+replay_11,306.8,-11.62
+replay_11,309.2,-11.62
+replay_11,310.2,-11.53
+replay_11,312.7,-11.79
+replay_11,313.9,-11.41
+replay_11,316.2,-11.72
+replay_11,317.5,-11.43
+replay_11,319.6,-12.01
+replay_11,321.1,-11.42
+replay_11,323.3,-11.78
+replay_11,324.5,-11.40
+replay_11,326.5,-11.16
+replay_11,328.2,-10.99
+replay_11,330.2,-11.60
+replay_11,331.2,-11.15
+replay_11,333.7,-11.21
+replay_11,334.6,-11.23
+replay_11,336.9,-11.37
+replay_11,338.0,-11.13
+replay_11,340.3,-10.99
+replay_11,341.3,-10.94
+replay_11,343.6,-10.95
+replay_11,344.7,-10.94
+replay_11,347.2,-10.77
+replay_11,348.2,-10.71
+replay_11,350.4,-10.28
+replay_11,351.7,-10.33
+replay_11,354.0,-10.54
+replay_11,355.1,-10.49
+replay_11,357.3,-10.32
+replay_11,358.8,-10.15
+replay_11,360.4,-10.02
+replay_11,362.1,-10.12
+replay_11,364.0,-9.98
+replay_11,365.7,-10.12
+replay_11,367.4,-10.19
+replay_11,369.0,-10.18
+replay_11,370.8,-10.35
+replay_11,372.5,-10.84
+replay_11,374.5,-10.86
+replay_11,375.4,-10.97
+replay_11,377.8,-11.75
+replay_11,378.8,-11.49
+replay_11,381.2,-12.84
+replay_11,382.2,-12.30
+replay_11,384.4,-13.97
+replay_11,385.5,-13.65
+replay_11,387.8,-14.31
+replay_11,389.1,-14.21
+replay_11,391.1,-14.25
+replay_11,392.2,-14.46
+replay_11,394.2,-14.50
+replay_11,395.3,-14.20
+replay_11,397.3,-13.87
+replay_11,399.0,-13.63
+replay_11,400.2,-13.21
+replay_11,402.3,-12.04
+replay_11,403.6,-11.56
+replay_11,405.6,-11.16
+replay_11,406.6,-11.14
+replay_11,409.2,-10.20
+replay_11,410.2,-10.13
+replay_11,412.7,-9.25
+replay_11,413.6,-8.95
+replay_11,415.9,-8.37
+replay_11,417.6,-7.97
+replay_11,419.1,-7.72
+replay_11,420.7,-7.42
+replay_11,422.6,-7.06
+replay_11,424.3,-6.78
+replay_11,426.3,-6.60
+replay_11,427.9,-6.47
+replay_11,430.4,-6.59
+replay_11,431.6,-6.44
+replay_11,434.0,-6.66
+replay_11,435.7,-6.86
+replay_11,437.4,-6.88
+replay_11,439.3,-7.06
+replay_11,440.7,-7.43
+replay_11,443.1,-7.93
+replay_11,444.2,-7.82
+replay_11,446.2,-8.23
+replay_11,448.1,-8.55
+replay_11,450.7,-9.43
+replay_11,452.9,-9.67
+replay_11,453.9,-9.56
+replay_11,455.9,-9.73
+replay_11,457.2,-9.70
+replay_11,459.5,-9.88
+replay_11,460.6,-9.72
+replay_11,462.9,-9.38
+replay_11,464.5,-8.80
+replay_11,465.6,-8.68
+replay_11,467.9,-8.18
+replay_11,469.1,-7.75
+replay_11,471.3,-7.15
+replay_11,472.9,-6.55
+replay_11,474.3,-6.36
+replay_11,476.6,-5.61
+replay_11,477.6,-5.38
+replay_11,479.9,-5.00
+replay_11,480.9,-4.85
+replay_11,483.2,-4.21
+replay_11,484.7,-3.93
+replay_11,486.3,-3.32
+replay_11,487.7,-2.65
+replay_11,490.0,-1.85
+replay_11,491.3,-1.17
+replay_11,493.6,0.81
+replay_11,494.7,1.76
+replay_11,497.1,2.50
+replay_11,498.3,2.89
+replay_11,500.7,3.32
+replay_11,502.0,3.45
+replay_11,504.1,3.60
+replay_11,505.1,3.86
+replay_11,507.3,3.90
+replay_11,508.3,4.07
+replay_11,510.5,4.24
+replay_11,511.5,4.24
+replay_11,513.5,4.26
+replay_11,514.7,4.26
+replay_11,517.0,4.25
+replay_11,518.1,4.24
+replay_11,520.1,4.02
+replay_11,521.1,4.03
+replay_11,523.1,3.69
+replay_11,523.9,3.85
+replay_11,525.9,3.75
+replay_11,526.9,3.63
+replay_11,529.1,3.58
+replay_11,529.9,3.42
+replay_11,531.9,3.07
+replay_11,532.9,3.11
+replay_11,534.8,2.82
+replay_11,535.6,2.70
+replay_11,537.2,2.44
+replay_11,539.3,2.03
+replay_11,540.3,1.91
+replay_11,541.8,1.75
+replay_11,543.5,1.64
+replay_11,544.3,1.34
+replay_11,546.7,0.88
+replay_11,547.6,1.10
+replay_11,549.3,0.78
+replay_11,550.6,0.63
+replay_11,552.2,0.25
+replay_11,554.9,0.07
+replay_11,555.7,-0.06
+replay_11,557.9,-0.35
+replay_11,558.9,-0.31
+replay_11,560.9,-0.40
+replay_11,562.0,-0.21
+replay_11,564.4,-0.37
+replay_11,565.4,-0.42
+replay_11,567.6,-0.23
+replay_11,568.7,-0.10
+replay_11,571.0,0.10
+replay_11,572.4,0.47
+replay_11,574.7,1.08
+replay_11,575.8,1.57
+replay_11,578.3,2.32
+replay_11,579.5,2.58
+replay_11,581.8,2.91
+replay_11,583.1,3.41
+replay_11,585.5,3.50
+replay_11,586.8,3.81
+replay_11,589.2,4.25
+replay_11,590.2,4.44
+replay_11,592.5,5.24
+replay_11,593.7,5.42
+replay_11,595.9,5.85
+replay_11,597.5,6.05
+replay_11,599.1,6.31
+replay_11,601.2,6.80
+replay_11,602.6,6.78
+replay_11,604.8,7.10
+replay_11,605.8,7.00
+replay_11,608.2,7.23
+replay_11,609.2,7.32
+replay_11,611.5,7.64
+replay_11,612.5,7.41
+replay_11,614.5,7.75
+replay_11,615.6,7.55
+replay_11,617.5,7.51
+replay_11,618.6,7.65
+replay_11,620.7,7.56
+replay_11,621.9,7.50
+replay_11,623.7,7.51
+replay_11,625.0,7.45
+replay_11,626.9,7.33
+replay_11,627.9,7.41
+replay_11,629.9,7.35
+replay_11,630.7,7.24
+replay_11,632.9,7.35
+replay_11,634.4,7.22
+replay_11,636.0,7.31
+replay_11,637.4,7.33
+replay_11,639.4,7.41
+replay_11,640.6,7.57
+replay_11,642.8,7.64
+replay_11,643.8,7.91
+replay_11,646.3,7.87
+replay_11,647.4,8.00
+replay_11,649.8,8.38
+replay_11,651.1,8.47
+replay_11,653.4,8.82
+replay_11,654.7,8.83
+replay_11,657.2,8.87
+replay_11,658.8,8.99
+replay_11,660.7,9.29
+replay_11,662.5,9.09
+replay_11,664.4,9.10
+replay_11,665.9,9.12
+replay_11,668.2,9.02
+replay_11,670.2,8.98
+replay_11,671.5,8.90
+replay_11,673.8,8.84
+replay_11,675.4,8.51
+replay_11,677.1,8.25
+replay_11,678.8,8.03
+replay_11,680.5,7.92
+replay_11,682.3,7.52
+replay_11,683.9,7.28
+replay_11,685.6,6.87
+replay_11,687.0,6.69
+replay_11,689.3,6.51
+replay_11,690.2,6.24
+replay_11,692.5,6.02
+replay_11,693.5,5.87
+replay_11,695.7,5.58
+replay_11,696.7,5.44
+replay_11,699.0,5.10
+replay_11,700.0,5.06
+replay_11,702.3,4.71
+replay_11,703.3,4.82
+replay_11,705.6,4.87
+replay_11,707.1,4.83
+replay_11,708.6,4.76
+replay_11,710.0,4.82
+replay_11,712.1,5.10
+replay_11,713.3,5.25
+replay_11,715.3,5.29
+replay_11,716.1,5.35
+replay_11,718.4,5.36
+replay_11,719.8,5.40
+replay_11,721.5,5.34
+replay_11,723.1,5.46
+replay_11,725.0,5.41
+replay_11,726.2,5.30
+replay_11,728.7,5.13
+replay_11,730.0,4.98
+replay_11,732.2,4.71
+replay_11,733.4,4.43
+replay_11,735.8,4.03
+replay_11,737.5,3.75
+replay_11,739.4,3.24
+replay_11,741.1,3.26
+replay_11,742.8,2.73
+replay_11,744.5,2.31
+replay_11,746.1,1.70
+replay_11,748.2,1.15
+replay_11,749.3,0.69
+replay_11,751.5,-0.14
+replay_11,753.5,-0.33
+replay_11,754.6,-0.96
+replay_11,756.9,-1.16
+replay_11,757.9,-1.19
+replay_11,760.0,-1.36
+replay_11,761.2,-1.43
+replay_11,763.3,-1.18
+replay_11,764.7,-0.90
+replay_11,765.9,-0.87
+replay_11,768.0,-0.43
+replay_11,769.2,-0.14
+replay_11,771.3,0.21
+replay_11,772.4,0.91
+replay_11,774.9,1.43
+replay_11,776.3,2.05
+replay_11,777.9,2.51
+replay_11,779.6,2.81
+replay_11,781.1,3.13
+replay_11,783.0,3.40
+replay_11,784.7,3.55
+replay_11,786.4,3.69
+replay_11,788.3,3.79
+replay_11,790.1,3.77
+replay_11,791.8,3.69
+replay_11,793.7,3.56
+replay_11,795.4,3.29
+replay_11,797.1,3.23
+replay_11,799.1,2.52
+replay_11,800.7,2.41
+replay_11,802.2,1.90
+replay_11,804.5,1.28
+replay_11,806.2,0.37
+replay_11,807.4,-0.43
+replay_11,809.8,-1.25
+replay_11,811.2,-1.96
+replay_11,812.5,-2.32
+replay_11,814.6,-3.44
+replay_11,815.5,-3.54
+replay_11,817.8,-4.23
+replay_11,818.9,-4.38
+replay_11,821.1,-4.66
+replay_11,822.2,-4.83
+replay_11,824.2,-4.75
+replay_11,825.2,-4.74
+replay_11,827.5,-4.60
+replay_11,828.5,-4.48
+replay_11,830.7,-4.15
+replay_11,831.8,-4.02
+replay_11,833.7,-3.53
+replay_11,835.5,-3.20
+replay_11,837.4,-2.67
+replay_11,838.7,-2.32
+replay_11,840.9,-1.35
+replay_11,842.0,-1.19
+replay_11,844.3,-0.33
+replay_11,845.6,-0.13
+replay_11,848.1,0.44
+replay_11,849.1,1.07
+replay_11,851.7,1.22
+replay_11,853.0,1.67
+replay_11,855.3,1.66
+replay_11,856.7,1.88
+replay_11,858.7,1.81
+replay_11,860.4,1.77
+replay_11,861.8,1.59
+replay_11,864.3,1.22
+replay_11,865.7,1.02
+replay_11,868.0,0.11
+replay_11,869.0,-0.02
+replay_11,871.4,-0.71
+replay_11,872.5,-1.14
+replay_11,874.8,-2.04
+replay_11,876.4,-2.83
+replay_11,877.8,-3.22
+replay_11,880.1,-4.23
+replay_11,881.2,-4.46
+replay_11,883.5,-5.37
+replay_11,884.5,-5.68
+replay_11,886.6,-5.96
+replay_11,887.6,-6.27
+replay_11,889.9,-6.54
+replay_11,890.6,-6.75
+replay_11,893.0,-6.86
+replay_11,894.1,-6.76
+replay_11,896.0,-6.65
+replay_11,897.2,-6.58
+replay_11,899.3,-6.17
+replay_11,900.3,-6.12
+replay_11,902.6,-5.56
+replay_11,903.9,-5.31
+replay_11,905.9,-4.48
+replay_11,906.7,-4.29
+replay_11,909.2,-3.95
+replay_11,910.3,-3.81
+replay_11,912.6,-3.85
+replay_11,913.9,-4.24
+replay_11,915.9,-4.50
+replay_11,917.3,-4.50
+replay_11,919.6,-4.50
+replay_11,920.7,-4.50
+replay_11,923.3,-4.50
+replay_11,924.6,-4.50
+replay_11,927.0,-4.50
+replay_11,928.3,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.0,-4.50
+replay_12,0.1,-4.50
+replay_12,0.3,-4.50
+replay_12,0.4,-4.50
+replay_12,0.7,-4.50
+replay_12,0.9,-4.50
+replay_12,1.0,-4.50
+replay_12,1.4,-4.50
+replay_12,1.6,-4.50
+replay_12,2.0,-4.50
+replay_12,2.3,-4.50
+replay_12,2.8,-4.50
+replay_12,3.1,-4.50
+replay_12,3.4,-4.50
+replay_12,3.7,-4.50
+replay_12,4.6,-4.50
+replay_12,4.8,-4.50
+replay_12,5.6,-4.50
+replay_12,5.8,-4.50
+replay_12,6.7,-4.50
+replay_12,7.3,-4.50
+replay_12,7.6,-4.50
+replay_12,8.4,4.64
+replay_12,9.0,4.68
+replay_12,9.8,4.75
+replay_12,10.4,4.80
+replay_12,11.1,4.84
+replay_12,12.1,4.35
+replay_12,12.8,4.06
+replay_12,14.0,3.08
+replay_12,14.8,2.93
+replay_12,15.7,2.43
+replay_12,17.2,1.98
+replay_12,18.0,1.59
+replay_12,19.7,1.67
+replay_12,20.5,1.46
+replay_12,22.1,1.38
+replay_12,23.2,1.27
+replay_12,25.1,1.05
+replay_12,26.2,1.03
+replay_12,28.1,0.92
+replay_12,29.1,0.78
+replay_12,31.4,0.79
+replay_12,32.5,0.77
+replay_12,34.8,0.75
+replay_12,35.9,0.75
+replay_12,38.3,0.62
+replay_12,39.6,0.61
+replay_12,41.9,0.62
+replay_12,43.2,0.69
+replay_12,45.3,0.82
+replay_12,46.6,0.69
+replay_12,49.0,0.90
+replay_12,50.7,0.70
+replay_12,52.7,0.85
+replay_12,54.5,0.82
+replay_12,56.0,0.93
+replay_12,58.7,0.72
+replay_12,59.9,0.99
+replay_12,62.3,0.71
+replay_12,64.2,0.40
+replay_12,65.6,0.42
+replay_12,68.1,0.13
+replay_12,69.4,0.12
+replay_12,71.9,-0.18
+replay_12,73.1,-0.25
+replay_12,75.6,-0.67
+replay_12,76.7,-0.76
+replay_12,79.1,-1.13
+replay_12,80.4,-1.28
+replay_12,83.3,-1.32
+replay_12,84.3,-1.41
+replay_12,87.0,-1.44
+replay_12,87.8,-1.43
+replay_12,90.2,-1.35
+replay_12,91.7,-1.47
+replay_12,93.9,-1.11
+replay_12,95.4,-1.10
+replay_12,97.7,-0.91
+replay_12,98.8,-0.93
+replay_12,101.2,-0.52
+replay_12,102.5,-0.43
+replay_12,104.8,-0.03
+replay_12,105.9,0.26
+replay_12,107.9,0.54
+replay_12,109.5,0.93
+replay_12,111.2,1.04
+replay_12,113.2,1.48
+replay_12,114.6,1.47
+replay_12,116.6,1.63
+replay_12,117.9,1.60
+replay_12,120.2,1.58
+replay_12,121.8,1.10
+replay_12,123.0,0.99
+replay_12,125.2,0.67
+replay_12,126.7,0.17
+replay_12,128.0,-0.20
+replay_12,130.0,-1.03
+replay_12,132.0,-1.60
+replay_12,133.3,-1.96
+replay_12,135.3,-2.62
+replay_12,136.4,-2.98
+replay_12,138.4,-3.39
+replay_12,139.6,-3.73
+replay_12,141.6,-4.05
+replay_12,143.1,-4.20
+replay_12,144.6,-4.29
+replay_12,146.1,-4.31
+replay_12,148.3,-4.40
+replay_12,149.4,-4.38
+replay_12,151.7,-4.31
+replay_12,152.7,-4.27
+replay_12,155.0,-4.06
+replay_12,156.0,-3.83
+replay_12,158.4,-3.38
+replay_12,160.0,-3.22
+replay_12,161.2,-2.83
+replay_12,163.5,-2.31
+replay_12,164.7,-1.72
+replay_12,167.1,-1.20
+replay_12,168.4,-0.54
+replay_12,170.4,0.37
+replay_12,172.2,1.14
+replay_12,173.8,1.67
+replay_12,175.8,2.48
+replay_12,176.9,2.55
+replay_12,179.3,3.21
+replay_12,180.6,3.39
+replay_12,182.9,3.62
+replay_12,184.1,3.65
+replay_12,186.5,3.87
+replay_12,187.6,3.79
+replay_12,190.3,3.60
+replay_12,191.5,3.57
+replay_12,193.6,3.58
+replay_12,195.0,3.33
+replay_12,197.5,2.80
+replay_12,198.5,2.83
+replay_12,200.7,2.05
+replay_12,201.9,2.08
+replay_12,204.2,1.19
+replay_12,205.1,1.13
+replay_12,207.6,0.09
+replay_12,208.6,-0.06
+replay_12,210.6,-0.85
+replay_12,212.3,-1.30
+replay_12,214.1,-1.64
+replay_12,215.4,-2.02
+replay_12,216.8,-2.35
+replay_12,218.4,-2.67
+replay_12,220.0,-2.81
+replay_12,221.5,-3.08
+replay_12,223.7,-3.19
+replay_12,224.7,-3.40
+replay_12,226.7,-3.34
+replay_12,228.7,-3.39
+replay_12,229.7,-3.29
+replay_12,231.5,-3.23
+replay_12,233.2,-2.73
+replay_12,235.5,-2.70
+replay_12,236.5,-2.62
+replay_12,238.7,-2.04
+replay_12,240.5,-1.79
+replay_12,242.8,-1.36
+replay_12,244.1,-1.17
+replay_12,246.2,-0.83
+replay_12,247.4,-0.66
+replay_12,249.8,-0.50
+replay_12,251.1,-0.43
+replay_12,253.1,-0.28
+replay_12,254.1,-0.36
+replay_12,256.6,-0.62
+replay_12,257.6,-0.72
+replay_12,260.2,-1.08
+replay_12,261.2,-1.26
+replay_12,263.6,-1.55
+replay_12,264.7,-1.96
+replay_12,267.3,-2.80
+replay_12,268.3,-3.03
+replay_12,270.9,-4.00
+replay_12,271.9,-4.38
+replay_12,274.0,-5.08
+replay_12,276.3,-5.83
+replay_12,277.3,-6.04
+replay_12,279.4,-6.44
+replay_12,280.7,-7.30
+replay_12,282.9,-7.53
+replay_12,284.0,-8.21
+replay_12,286.1,-9.11
+replay_12,287.1,-9.13
+replay_12,289.6,-9.57
+replay_12,290.7,-9.65
+replay_12,293.0,-9.97
+replay_12,294.0,-9.89
+replay_12,296.1,-9.81
+replay_12,297.3,-9.82
+replay_12,299.4,-9.64
+replay_12,300.5,-9.89
+replay_12,302.5,-9.29
+replay_12,304.0,-9.12
+replay_12,305.9,-8.82
+replay_12,306.9,-8.58
+replay_12,309.4,-8.63
+replay_12,310.5,-8.38
+replay_12,312.6,-8.37
+replay_12,314.1,-8.22
+replay_12,315.6,-8.34
+replay_12,317.8,-8.43
+replay_12,319.1,-8.57
+replay_12,321.2,-8.61
+replay_12,322.3,-8.68
+replay_12,324.6,-9.00
+replay_12,325.8,-9.40
+replay_12,328.2,-9.24
+replay_12,329.0,-9.42
+replay_12,331.5,-9.64
+replay_12,332.3,-9.64
+replay_12,334.3,-10.12
+replay_12,335.7,-10.17
+replay_12,337.5,-10.18
+replay_12,339.3,-10.52
+replay_12,340.5,-10.36
+replay_12,342.6,-10.52
+replay_12,343.6,-10.44
+replay_12,345.7,-10.52
+replay_12,347.6,-10.53
+replay_12,349.0,-10.14
+replay_12,350.7,-10.00
+replay_12,352.6,-10.00
+replay_12,353.7,-9.68
+replay_12,355.9,-9.40
+replay_12,356.7,-9.08
+replay_12,359.3,-8.99
+replay_12,360.3,-9.00
+replay_12,362.5,-8.88
+replay_12,363.5,-8.70
+replay_12,366.0,-8.73
+replay_12,367.0,-8.57
+replay_12,369.3,-8.72
+replay_12,370.8,-8.71
+replay_12,372.1,-8.63
+replay_12,374.5,-8.69
+replay_12,375.5,-8.84
+replay_12,377.8,-9.01
+replay_12,380.1,-9.43
+replay_12,381.1,-9.42
+replay_12,383.4,-9.72
+replay_12,384.5,-9.86
+replay_12,386.9,-10.15
+replay_12,388.1,-10.49
+replay_12,390.3,-10.80
+replay_12,391.3,-10.71
+replay_12,393.6,-10.91
+replay_12,394.8,-10.88
+replay_12,396.8,-11.17
+replay_12,398.6,-10.90
+replay_12,399.6,-10.66
+replay_12,401.8,-10.34
+replay_12,403.8,-10.06
+replay_12,404.8,-9.89
+replay_12,406.7,-9.23
+replay_12,408.2,-9.16
+replay_12,409.9,-8.60
+replay_12,411.2,-7.97
+replay_12,413.4,-7.32
+replay_12,414.4,-7.21
+replay_12,416.6,-6.90
+replay_12,417.7,-6.45
+replay_12,420.1,-6.09
+replay_12,421.7,-6.01
+replay_12,423.4,-5.79
+replay_12,425.0,-5.71
+replay_12,427.4,-5.55
+replay_12,428.6,-5.39
+replay_12,431.4,-5.46
+replay_12,432.4,-5.47
+replay_12,435.0,-5.56
+replay_12,436.1,-5.56
+replay_12,438.4,-5.77
+replay_12,439.7,-5.67
+replay_12,442.2,-6.04
+replay_12,443.5,-5.94
+replay_12,446.0,-6.39
+replay_12,447.2,-6.49
+replay_12,449.5,-6.66
+replay_12,451.5,-6.97
+replay_12,453.1,-7.17
+replay_12,454.5,-7.28
+replay_12,456.6,-7.65
+replay_12,457.8,-7.54
+replay_12,460.1,-7.65
+replay_12,461.5,-7.29
+replay_12,463.1,-7.16
+replay_12,464.6,-6.84
+replay_12,466.3,-6.45
+replay_12,467.9,-6.19
+replay_12,469.5,-5.85
+replay_12,471.5,-5.54
+replay_12,472.6,-5.31
+replay_12,474.8,-4.81
+replay_12,475.7,-4.60
+replay_12,477.9,-3.93
+replay_12,479.0,-3.63
+replay_12,481.3,-2.61
+replay_12,482.5,-2.10
+replay_12,485.0,-0.97
+replay_12,486.0,-0.41
+replay_12,488.4,0.94
+replay_12,489.6,1.45
+replay_12,491.9,2.36
+replay_12,492.9,2.47
+replay_12,495.4,3.03
+replay_12,496.6,3.07
+replay_12,498.8,3.36
+replay_12,499.8,3.35
+replay_12,502.0,3.38
+replay_12,503.7,3.45
+replay_12,505.4,3.50
+replay_12,507.3,3.42
+replay_12,509.0,3.49
+replay_12,510.0,3.56
+replay_12,512.0,3.55
+replay_12,513.0,3.64
+replay_12,515.0,3.61
+replay_12,516.0,3.67
+replay_12,517.8,3.69
+replay_12,519.1,3.55
+replay_12,520.8,3.51
+replay_12,522.2,3.34
+replay_12,523.9,3.03
+replay_12,524.9,3.13
+replay_12,526.6,2.79
+replay_12,528.2,2.29
+replay_12,529.1,2.03
+replay_12,530.9,1.70
+replay_12,531.9,1.38
+replay_12,533.6,0.66
+replay_12,534.9,0.18
+replay_12,536.9,-0.29
+replay_12,537.8,-0.46
+replay_12,539.2,-0.75
+replay_12,540.9,-1.10
+replay_12,543.0,-1.48
+replay_12,543.9,-1.70
+replay_12,545.9,-1.85
+replay_12,547.3,-2.10
+replay_12,549.0,-2.03
+replay_12,550.7,-1.98
+replay_12,552.5,-2.14
+replay_12,554.4,-1.88
+replay_12,556.3,-1.95
+replay_12,557.4,-1.80
+replay_12,559.7,-1.59
+replay_12,561.3,-1.19
+replay_12,563.0,-0.62
+replay_12,564.7,0.17
+replay_12,566.6,1.14
+replay_12,567.7,1.50
+replay_12,570.4,2.62
+replay_12,571.4,3.03
+replay_12,574.0,4.00
+replay_12,575.0,4.18
+replay_12,577.7,5.03
+replay_12,578.7,5.03
+replay_12,580.8,5.74
+replay_12,583.2,5.97
+replay_12,584.4,6.12
+replay_12,586.5,6.71
+replay_12,587.5,6.72
+replay_12,590.0,7.12
+replay_12,591.2,7.40
+replay_12,593.4,7.99
+replay_12,594.5,8.13
+replay_12,596.8,8.51
+replay_12,598.1,8.50
+replay_12,600.1,8.71
+replay_12,601.4,8.74
+replay_12,603.4,8.86
+replay_12,604.6,8.87
+replay_12,606.6,9.10
+replay_12,607.8,9.04
+replay_12,609.9,9.12
+replay_12,611.0,9.12
+replay_12,613.2,8.99
+replay_12,614.0,8.96
+replay_12,615.9,9.13
+replay_12,618.2,8.58
+replay_12,619.0,8.45
+replay_12,620.7,8.10
+replay_12,622.5,7.98
+replay_12,623.3,8.02
+replay_12,625.2,8.00
+replay_12,626.0,7.75
+replay_12,628.0,7.42
+replay_12,628.9,7.33
+replay_12,630.9,7.24
+replay_12,631.9,6.87
+replay_12,634.0,6.80
+replay_12,634.7,6.69
+replay_12,636.9,6.69
+replay_12,638.0,6.50
+replay_12,640.0,6.52
+replay_12,641.0,6.31
+replay_12,643.3,6.33
+replay_12,644.4,6.22
+replay_12,646.7,6.29
+replay_12,647.8,6.16
+replay_12,650.3,6.05
+replay_12,651.4,6.05
+replay_12,654.0,6.12
+replay_12,655.2,6.12
+replay_12,657.5,6.11
+replay_12,658.8,6.14
+replay_12,661.2,6.06
+replay_12,662.2,6.12
+replay_12,664.8,6.11
+replay_12,666.1,6.19
+replay_12,668.2,6.29
+replay_12,669.6,6.20
+replay_12,671.9,6.07
+replay_12,673.1,6.12
+replay_12,675.3,5.78
+replay_12,677.1,5.85
+replay_12,678.5,5.63
+replay_12,680.9,5.54
+replay_12,682.5,5.23
+replay_12,684.2,5.10
+replay_12,685.5,4.94
+replay_12,687.8,4.34
+replay_12,688.9,4.24
+replay_12,690.9,3.82
+replay_12,692.9,3.42
+replay_12,694.3,3.28
+replay_12,696.3,2.91
+replay_12,697.7,2.70
+replay_12,699.4,2.28
+replay_12,700.9,2.06
+replay_12,702.6,1.76
+replay_12,704.1,1.77
+replay_12,705.9,1.41
+replay_12,707.3,1.34
+replay_12,709.3,1.34
+replay_12,710.3,1.25
+replay_12,712.6,1.25
+replay_12,714.0,1.38
+replay_12,715.7,1.33
+replay_12,717.1,1.44
+replay_12,719.3,1.65
+replay_12,721.0,1.60
+replay_12,722.3,1.85
+replay_12,724.7,2.06
+replay_12,725.7,2.10
+replay_12,727.8,2.30
+replay_12,729.5,2.28
+replay_12,730.9,2.14
+replay_12,733.2,2.28
+replay_12,734.5,2.23
+replay_12,736.7,2.08
+replay_12,737.9,2.00
+replay_12,739.9,1.88
+replay_12,741.9,1.53
+replay_12,743.5,1.12
+replay_12,744.8,0.94
+replay_12,747.2,0.26
+replay_12,748.6,-0.32
+replay_12,750.3,-0.63
+replay_12,752.3,-1.08
+replay_12,753.6,-1.23
+replay_12,755.8,-1.81
+replay_12,756.9,-2.32
+replay_12,759.0,-2.60
+replay_12,760.2,-3.02
+replay_12,762.5,-3.26
+replay_12,763.6,-3.45
+replay_12,765.7,-3.55
+replay_12,767.0,-3.47
+replay_12,769.0,-3.52
+replay_12,770.0,-3.51
+replay_12,772.2,-3.05
+replay_12,773.6,-3.02
+replay_12,775.7,-2.46
+replay_12,776.7,-2.30
+replay_12,779.1,-1.89
+replay_12,780.3,-1.63
+replay_12,782.7,-0.89
+replay_12,783.7,-0.57
+replay_12,786.1,0.27
+replay_12,787.1,0.49
+replay_12,789.5,1.13
+replay_12,790.7,1.40
+replay_12,793.1,1.49
+replay_12,794.3,1.78
+replay_12,796.7,2.03
+replay_12,797.8,2.07
+replay_12,800.2,1.82
+replay_12,801.9,1.90
+replay_12,803.4,1.64
+replay_12,805.7,0.99
+replay_12,806.8,0.83
+replay_12,809.4,-0.27
+replay_12,810.5,-0.51
+replay_12,812.9,-1.06
+replay_12,813.9,-1.51
+replay_12,816.3,-2.58
+replay_12,817.5,-3.25
+replay_12,819.8,-4.30
+replay_12,820.8,-4.69
+replay_12,823.0,-5.68
+replay_12,823.9,-5.71
+replay_12,826.2,-6.18
+replay_12,827.3,-6.36
+replay_12,829.5,-6.56
+replay_12,830.5,-6.55
+replay_12,832.7,-6.78
+replay_12,833.7,-6.54
+replay_12,835.9,-6.47
+replay_12,837.4,-6.13
+replay_12,839.2,-5.96
+replay_12,840.6,-5.61
+replay_12,842.3,-5.02
+replay_12,844.1,-4.72
+replay_12,845.7,-4.00
+replay_12,847.3,-3.46
+replay_12,849.0,-2.92
+replay_12,850.4,-2.19
+replay_12,852.7,-1.55
+replay_12,854.3,-1.13
+replay_12,855.8,-0.65
+replay_12,857.5,-0.51
+replay_12,859.4,-0.29
+replay_12,861.3,-0.29
+replay_12,863.1,-0.27
+replay_12,864.5,-0.49
+replay_12,866.8,-0.67
+replay_12,868.0,-1.14
+replay_12,870.5,-1.52
+replay_12,871.7,-2.22
+replay_12,874.1,-3.03
+replay_12,875.4,-3.32
+replay_12,877.7,-4.44
+replay_12,878.8,-4.80
+replay_12,881.2,-5.95
+replay_12,882.4,-6.10
+replay_12,884.6,-6.89
+replay_12,885.8,-7.05
+replay_12,888.3,-7.76
+replay_12,889.2,-7.84
+replay_12,891.3,-8.25
+replay_12,892.2,-8.35
+replay_12,894.5,-8.46
+replay_12,895.5,-8.58
+replay_12,897.6,-8.60
+replay_12,899.0,-8.79
+replay_12,900.9,-8.07
+replay_12,902.7,-7.96
+replay_12,903.9,-7.63
+replay_12,906.3,-6.75
+replay_12,907.3,-6.46
+replay_12,909.6,-5.95
+replay_12,910.9,-5.34
+replay_12,913.1,-4.90
+replay_12,914.1,-4.87
+replay_12,916.3,-4.66
+replay_12,917.4,-4.51
+replay_12,919.6,-4.50
+replay_12,920.7,-4.50
+replay_12,923.4,-4.50
+replay_12,924.4,-4.50
+replay_12,927.0,-4.50
+replay_12,928.1,-4.50
+replay_12,930.5,-4.50
