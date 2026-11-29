@@ -148,7 +148,7 @@ warm-up runs at the centre point at 120 mm/s (`exp_warmup1`,
 `exp_warmup2`), not analysed. About 1-1.5 h with resets.
 
 For each run:
-1. Start the logger: `python3 tools/logger.py --name <log_name>`.
+1. Start the logger: `python3 tools/logger.py --name a1_experiment/robot/<log_name>`.
 2. In teleop (after the logger has connected, because connecting resends
    lokum.json):
    - `set line_speed_mm_s <speed>`, `set line_gain_mm_s <gain>`,
@@ -187,8 +187,15 @@ then asks whether the realistic twin holds at that speed and above.
 
 **Path error:** each run's odometry path, from start pad to end pad, as
 the distance to the other path at each point, rms. Robot-to-twin uses all
-3 x 3 pairs; robot run-to-run uses the 3 robot pairs. Script still to
-write: `bench/a1_experiment/path_vs_twin.py`.
+3 x 3 pairs; robot run-to-run uses the 3 robot pairs.
+
+    python3 bench/a1_experiment/path_vs_twin.py
+
+It only analyses: it reads the robot logs named in run_sheet.csv
+(excluded rows skipped) and the saved predictions, and writes
+`results/path_vs_twin.csv`. It can be rerun after every test.
+`--robot-model realistic` is a dry run with a twin standing in for the
+robot.
 
 ## Part C: path reproduction replays
 
