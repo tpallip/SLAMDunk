@@ -119,7 +119,7 @@ How the results go into the twin:
 
 1. Put the A1/A2 values in: the A1 σ in lokum.json's `_surface`, and
    `motor_lag_ms` 66 as the twin's default (dead time stays 50).
-2. Commit. Write the hash here: ________
+2. Commit. Freeze commit: 1a0cb1e
 3. No reflash. The firmware (StampC3_Template/) is unchanged since
    8dd8f15, and the logger sends lokum.json on every connect, checking
    each value.

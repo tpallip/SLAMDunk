@@ -21,3 +21,6 @@ Made 29 Nov 2026 21:38, before any Part B robot run
 | sens_dead46/48/52/57 | motor_dead_time_ms=<n> |
 | sens_lag58/64/68/74 | motor_lag_ms=<n> |
 | sens_sigma_minus/plus | sigma -/+ 0.15 mm on DN1-DN4, -/+ 0.36 mm on DN5 |
+
+The freeze commit 1a0cb1e contains exactly d68e074 + uncommitted.patch for
+config/lokum.json and DigitalTwin/, so the predictions come from 1a0cb1e.
