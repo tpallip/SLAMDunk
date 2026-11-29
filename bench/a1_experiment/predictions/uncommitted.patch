@@ -1,0 +1,168 @@
+diff --git a/DigitalTwin/MotorsModel.pde b/DigitalTwin/MotorsModel.pde
+index 4a50af2..fb21632 100644
+--- a/DigitalTwin/MotorsModel.pde
++++ b/DigitalTwin/MotorsModel.pde
+@@ -8,15 +8,19 @@ class MotorsModel_c {
+   MotorModel_c right;
+ 
+   MotorsModel_c(JSONObject cfg) {
+-    // measured dead time while moving, bench/motors_summary.md (1.7_step_response):
+-    // up 59 / 56 ms, down 40 / 50 ms (left / right). Not a robot setting, so
+-    // it isn't in lokum.json; batch runs can override it (motor_dead_time_ms=0
+-    // is the old model).
++    // dead time and lag while moving, both wheels, from the A1 step tests
++    // (bench/1.7_step_response/a1_print): 50 [48-52] ms and 66 [64-68] ms.
++    // Not robot settings, so they aren't in lokum.json; batch runs can
++    // override them (motor_dead_time_ms=0 is the old model).
+     int deadMs = (int) cfg.getFloat("motor_dead_time_ms", 50);
++    // batch-run switches for the ideal twin: motor_lag_ms=0 (instant),
++    // motor_stall=0 (no stop below run_min_pwm)
++    float lagMs = cfg.getFloat("motor_lag_ms", 66);
++    boolean stall = cfg.getFloat("motor_stall", 1) > 0;
+     left = new MotorModel_c(cfg.getFloat("left_ff_offset_pwm", 0), cfg.getFloat("left_ff_mm_s_per_pwm", 1.25),
+-      cfg.getFloat("left_run_min_pwm", 0), deadMs);
++      stall ? cfg.getFloat("left_run_min_pwm", 0) : 0, deadMs, lagMs);
+     right = new MotorModel_c(cfg.getFloat("right_ff_offset_pwm", 0), cfg.getFloat("right_ff_mm_s_per_pwm", 1.25),
+-      cfg.getFloat("right_run_min_pwm", 0), deadMs);
++      stall ? cfg.getFloat("right_run_min_pwm", 0) : 0, deadMs, lagMs);
+   }
+ 
+   void setPWM(float leftPwm, float rightPwm) {
+@@ -36,9 +40,8 @@ class MotorsModel_c {
+ }
+ 
+ class MotorModel_c {
+-  // Wheels take roughly this long to get most of the way to a new speed
+-  // (bench/1.7_step_response: 40-110 ms depending on the case).
+-  final float LAG_MS = 70;
++  // first-order lag: time to get 63 % of the way to a new speed
++  float lagMs = 66;
+ 
+   float offsetPwm, mmPerSecPerPwm, minPwm;
+   int pwm = 0;       // PWM the controller last set
+@@ -49,7 +52,8 @@ class MotorModel_c {
+   int[] history;
+   int head = 0;
+ 
+-  MotorModel_c(float offsetPwmIn, float mmPerSecPerPwmIn, float minPwmIn, int deadMsIn) {
++  MotorModel_c(float offsetPwmIn, float mmPerSecPerPwmIn, float minPwmIn, int deadMsIn, float lagMsIn) {
++    lagMs = lagMsIn;
+     offsetPwm = offsetPwmIn;
+     mmPerSecPerPwm = mmPerSecPerPwmIn;
+     minPwm = minPwmIn;
+@@ -78,7 +82,7 @@ class MotorModel_c {
+       history[head] = pwm;
+       head = (head + 1) % history.length;
+       applied = history[head];   // the oldest entry: deadMs ago
+-      speedMmS += (steadySpeed() - speedMmS) * (1 - exp(-1.0 / LAG_MS));
++      speedMmS = lagMs > 0 ? speedMmS + (steadySpeed() - speedMmS) * (1 - exp(-1.0 / lagMs)) : steadySpeed();
+     }
+   }
+ }
+diff --git a/DigitalTwin/RobotSimulation.pde b/DigitalTwin/RobotSimulation.pde
+index b6d0b74..d0f500f 100644
+--- a/DigitalTwin/RobotSimulation.pde
++++ b/DigitalTwin/RobotSimulation.pde
+@@ -34,14 +34,19 @@ class Robot_c {
+     surfaceOffsetY = surfaceOffsetYIn;
+     motors = new MotorsModel_c(cfg);
+     // measured sensor levels, the same ones the robot normalises with, and
+-    // each sensor's measured spot (no _surface section: point sensors)
+-    JSONObject spot = cfg.hasKey("_surface") ? cfg.getJSONObject("_surface") : null;
++    // each sensor's measured spot (no _surface section, or sensor_spot=0 in a
++    // batch run: point sensors, the original model)
++    boolean spots = cfg.hasKey("_surface") && cfg.getFloat("sensor_spot", 1) > 0;
++    JSONObject spot = spots ? cfg.getJSONObject("_surface") : null;
+     float shift = spot != null ? (mapLineWidthMm - spot.getFloat("line_width_mm", mapLineWidthMm)) / 2 : 0;
+     for (int i = 0; i < 5; i++) {
+       String dn = "dn" + (i + 1);
+       float sigma = spot != null ? spot.getFloat(dn + "_sigma_mm", 0) : 0;
++      // a batch run can set one sensor's spot (dn1_sigma_mm=2.75)
++      if (spot != null && cfg.hasKey(dn + "_sigma_mm")) sigma = cfg.getFloat(dn + "_sigma_mm");
+       sensors[i] = new SurfaceSensorModel_c(dn.toUpperCase(), SENSOR_X[i], SENSOR_Y[i],
+         cfg.getFloat(dn + "_white", 400), cfg.getFloat(dn + "_black", 2000), sigma, shift);
++      sensors[i].noise = cfg.getFloat("sensor_noise", 15);
+     }
+     resetForRun(0, 0, -PI / 2);
+   }
+diff --git a/DigitalTwin/SurfaceSensorModel.pde b/DigitalTwin/SurfaceSensorModel.pde
+index eb77e72..fdfcc88 100644
+--- a/DigitalTwin/SurfaceSensorModel.pde
++++ b/DigitalTwin/SurfaceSensorModel.pde
+@@ -96,7 +96,7 @@ class SurfaceField_c {
+  */
+ class SurfaceSensorModel_c {
+   // about 14-22 counts on the robot (bench/3.1_static_noise)
+-  final float NOISE = 15;
++  float noise = 15;   // sensor_noise in a batch run (0 for the ideal twin)
+ 
+   String name;
+   float localX;
+@@ -124,7 +124,7 @@ class SurfaceSensorModel_c {
+     float v = field.h / 2.0 - worldY + surfaceOffsetY;
+     float d = field.at(u, v) - shiftMm;
+     float darkness = sigmaMm > 0 ? normalCdf(d / sigmaMm) : (d > 0 ? 1 : 0);
+-    return round(white + darkness * (black - white) + randomGaussian() * NOISE);
++    return round(white + darkness * (black - white) + randomGaussian() * noise);
+   }
+ 
+   // Abramowitz and Stegun 7.1.26, error under 2e-7
+diff --git a/config/lokum.json b/config/lokum.json
+index 6d6ef61..d689700 100644
+--- a/config/lokum.json
++++ b/config/lokum.json
+@@ -7,9 +7,9 @@
+   "right_breakaway_pwm": 42,
+   "left_run_min_pwm": 26,
+   "right_run_min_pwm": 19,
+-  "left_ff_offset_pwm": 19.2,
+-  "left_ff_mm_s_per_pwm": 3.66,
+-  "right_ff_offset_pwm": 10.7,
++  "left_ff_offset_pwm": 14.7,
++  "left_ff_mm_s_per_pwm": 3.54,
++  "right_ff_offset_pwm": 9.5,
+   "right_ff_mm_s_per_pwm": 3.81,
+ 
+   "speed_kp": 0.3,
+@@ -26,15 +26,15 @@
+   "twist_left_lead_s": 0.058,
+   "twist_right_lead_s": 0.044,
+ 
+-  "dn1_white": 633,
+-  "dn2_white": 666,
+-  "dn3_white": 470,
+-  "dn4_white": 643,
+-  "dn5_white": 840,
+-  "dn1_black": 1962,
+-  "dn2_black": 2629,
+-  "dn3_black": 1963,
+-  "dn4_black": 2186,
++  "dn1_white": 615,
++  "dn2_white": 651,
++  "dn3_white": 459,
++  "dn4_white": 627,
++  "dn5_white": 836,
++  "dn1_black": 2169,
++  "dn2_black": 2773,
++  "dn3_black": 2034,
++  "dn4_black": 2265,
+   "dn5_black": 2942,
+ 
+   "line_level": 0.3,
+@@ -52,11 +52,11 @@
+   "line_start_ramp_ms": 600,
+ 
+   "_surface": {
+-    "dn1_sigma_mm": 2.66,
+-    "dn2_sigma_mm": 3.30,
+-    "dn3_sigma_mm": 3.30,
+-    "dn4_sigma_mm": 3.14,
+-    "dn5_sigma_mm": 2.10,
++    "dn1_sigma_mm": 2.60,
++    "dn2_sigma_mm": 3.20,
++    "dn3_sigma_mm": 3.44,
++    "dn4_sigma_mm": 3.17,
++    "dn5_sigma_mm": 1.74,
+     "line_width_mm": 15.0,
+     "line_detect_level": 0.5
+   },

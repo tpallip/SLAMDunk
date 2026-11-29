@@ -34,14 +34,19 @@ class Robot_c {
     surfaceOffsetY = surfaceOffsetYIn;
     motors = new MotorsModel_c(cfg);
     // measured sensor levels, the same ones the robot normalises with, and
-    // each sensor's measured spot (no _surface section: point sensors)
-    JSONObject spot = cfg.hasKey("_surface") ? cfg.getJSONObject("_surface") : null;
+    // each sensor's measured spot (no _surface section, or sensor_spot=0 in a
+    // batch run: point sensors, the original model)
+    boolean spots = cfg.hasKey("_surface") && cfg.getFloat("sensor_spot", 1) > 0;
+    JSONObject spot = spots ? cfg.getJSONObject("_surface") : null;
     float shift = spot != null ? (mapLineWidthMm - spot.getFloat("line_width_mm", mapLineWidthMm)) / 2 : 0;
     for (int i = 0; i < 5; i++) {
       String dn = "dn" + (i + 1);
       float sigma = spot != null ? spot.getFloat(dn + "_sigma_mm", 0) : 0;
+      // a batch run can set one sensor's spot (dn1_sigma_mm=2.75)
+      if (spot != null && cfg.hasKey(dn + "_sigma_mm")) sigma = cfg.getFloat(dn + "_sigma_mm");
       sensors[i] = new SurfaceSensorModel_c(dn.toUpperCase(), SENSOR_X[i], SENSOR_Y[i],
         cfg.getFloat(dn + "_white", 400), cfg.getFloat(dn + "_black", 2000), sigma, shift);
+      sensors[i].noise = cfg.getFloat("sensor_noise", 15);
     }
     resetForRun(0, 0, -PI / 2);
   }
