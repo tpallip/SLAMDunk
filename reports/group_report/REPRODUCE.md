@@ -125,11 +125,27 @@ To measure the delay on a robot instead of inferring it: commit 9c76a5c
 `timing on` teleop command that streams each sensor read's 3pi+ timestamp,
 and `tools/sensor_timing.py` to analyse it. It was never run on the robot.
 
+## 9. Path reproduction replays (Table 5)
+
+Protocol and results: `bench/replay_twin/README.md`.
+1. Twin predictions first (both twins replay the six 120 and 170 mm/s
+   recordings from step 6 with the robot's pure pursuit, commands 10 ms
+   late), then commit them. Ours: commit `fbd1328`.
+
+       python3 bench/replay_twin/run_replays.py --set a1
+       python3 bench/replay_twin/analyse.py --set a1 --predict
+
+2. Robot: one logger for the session, then each row of
+   `bench/replay_twin/replay_sheet.csv` in order, placing the robot as for
+   the course runs:
+
+       python3 tools/trajectory_controller.py reports/group_report/data/robot/<recording>.csv --speed <speed> --out logs/a1_experiment/replays/<out_name>.csv
+
+3. `python3 bench/replay_twin/collect.py`, then
+   `python3 bench/replay_twin/analyse.py --set a1` for Table 5.
+
 ## Older data in the report
 
-The rectangle (Table 4), the path reproduction replays (Table 5) and
-Fig. 1's course are from the development runs of 19-27 Nov, logged the same
-way and listed in `data/MANIFEST.csv`. They used the A3-calibrated levels
-(`config/lokum_a3.json`). To redo the replays, record a follower run and
-replay it with `python3 tools/trajectory_controller.py <recording.csv>`
-(pure pursuit; `--speed` and `--lookahead` as in `bench/path_reproduction/report.md`).
+The rectangle (Table 4) and Fig. 1's course are from the development runs
+of 19-27 Nov, logged the same way and listed in `data/MANIFEST.csv`. They
+used the A3-calibrated levels (`config/lokum_a3.json`).
