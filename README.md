@@ -15,7 +15,10 @@ Course guide: <https://semtm0043-42.github.io/getting-started.html>
 | `DigitalTwin/` | Processing sketch: simulated robot, live comparison with the real robot |
 | `tools/logger.py` | Python telemetry logger: live terminal dashboard and Rerun visualisation |
 | `logs/` | Local captures (ignored by git) |
-| `TODO.md` | Benchmarking plan for the final project |
+| `tools/` | Laptop scripts: logger, teleop, calibration tests, analysis, pure pursuit replay |
+| `config/` | Per-robot settings (`lokum.json`), sent by the logger on connect |
+| `bench/` | One folder per bench measurement: report, data and analysis script |
+| `reports/` | The group and individual reports, with their data and figure scripts |
 
 ## System overview
 
@@ -377,38 +380,6 @@ after `Ctrl+C`. Skipped lines (wrong field count, not a number) are not saved.
 | `robot: #...` | A reply from the robot (see "Robot replies"). `#P` ping answers and test rows aren't printed. |
 | `test <name> started: ...` / `test saved: ...` | An on-robot test started / finished. |
 
-### Test without the robot
-
-`tools/fake_robot.py` stands in for the robot on your computer: it replays any
-CSV saved by the logger as live telemetry (every 50 ms, on a loop) and prints
-every command it receives. Commands change the replayed data the way the
-firmware would (`manual` + `pwm 40 40` shows up in the pwm columns, `start`
-sets `signal`, `ping` is answered), so you can test the logger, the teleop and
-the motor TUI end to end. No
-robot or robot WiFi is needed.
-
-1. Terminal 1, the fake robot (any CSV from `logs/` works):
-   ```bash
-   python tools/fake_robot.py logs/all_white.csv
-   ```
-2. Terminal 2, the logger pointed at it:
-   ```bash
-   python tools/logger.py --host 127.0.0.1 --port 9000
-   ```
-3. Terminal 3, optionally, the teleop:
-   ```bash
-   python tools/teleop.py
-   ```
-
-The fake robot prints each command and its effect, for example
-`robot got 'pwm 40 40' -> mode=manual signal=0 pwm=40,40`. It keeps running
-after the logger disconnects and waits for the next one; stop it with
-`Ctrl+C`. `--port` changes its port.
-
-To test against a particular recording, save one from the robot with the
-logger (`--name my_capture`) and replay that file.
-
-
 ### Teleop: send commands to the robot (`tools/teleop.py`)
 
 The robot accepts one TCP client, so commands go through the logger's
@@ -465,95 +436,7 @@ python tools/teleop.py
 - `--no-teleop` runs the logger without the teleop port. The port is set by
   `TELEOP_PORT` in `tools/logger.py` (and `PORT` in `tools/teleop.py`).
 
-### Motor TUI (`tools/motor_tui.py`)
-
-A terminal screen for driving each motor on its own and watching what it does:
-type a PWM per wheel, see the PWM the robot reports, the encoder counts and
-each wheel's speed, plus every reply from the robot. It also measures the
-command round trip (see "Measuring latency").
-
-It needs two more packages in the virtual environment:
-
-```bash
-pip install textual pyserial
-```
-
-It can reach the robot three ways:
-
-```bash
-python tools/motor_tui.py                        # through the logger (start logger.py first)
-python tools/motor_tui.py --direct               # straight to the robot over WiFi (logger not running)
-python tools/motor_tui.py --serial /dev/ttyACM0  # over the USB cable (Windows: --serial COM3)
-```
-
-- **Through the logger** (default): the logger keeps recording its CSV and
-  Rerun, and passes the telemetry and the robot's replies on to the TUI.
-- **Direct**: the robot takes one TCP client, so the logger can't run at the
-  same time. Nothing is recorded except the latency CSVs.
-- **USB**: commands and replies go over the USB cable; WiFi isn't needed.
-  Close the Arduino Serial Monitor first (only one program can hold the
-  port). On Linux the StampC3's USB chip (WCH CH9102, `1a86:55d4`) shows
-  up as `/dev/ttyACM0`; check with `ls /dev/serial/by-id/` after plugging
-  in. **Plug the cable in before switching the 3Pi+ on.** On our robot,
-  plugging it in while the 3Pi+ is already on leaves the laptop seeing
-  nothing (no port, no error). Switching the 3Pi+ on with the cable already
-  in is fine. To replug, switch the 3Pi+ off, replug, then switch it on.
-  If opening the port
-  resets the robot, wait for it to boot; the TUI keeps listening.
-
-Commands (type `help` in the TUI for the list):
-
-```
-l 40          # left wheel PWM 40; the right wheel keeps its value
-r -25         # right wheel PWM -25
-b 30          # both wheels 30
-spin 40       # left +40, right -40
-pwm 40 30     # both at once
-stop          # both to 0 (also: s, 0)
-zero          # restart the "since zero" encoder counts
-ping 200 20   # latency test: 200 pings, one every 20 ms
-vel 50 50     # anything else goes to the robot as typed (manual, auto, start, vel, move)
-quit          # stops the motors, then exits (also: q, Ctrl+C)
-```
-
-- The first motor command switches the robot to manual mode. A moving PWM is
-  resent every 0.2 s, so the robot's 500 ms safety stop doesn't trigger.
-- The robot clamps PWM to ±100 (`MANUAL_MAX_PWM`); the TUI warns above that,
-  and "robot PWM" shows what the robot actually used.
-- Wheel speed is the count change over the last 100 ms of robot time, in
-  counts/s and mm/s (16 mm wheels, 358.3 counts/rev). "No count change while
-  driven" is the share of recent records, with PWM non-zero, whose count
-  didn't change: high at low PWM means the wheel is stalled or the encoder
-  snapshot is stale.
-- The Link panel shows telemetry records per second, the largest gap
-  between records (robot clock, last 5 s), and a ping every 0.5 s.
-
-#### Measuring latency
-
-`ping N MS` in the TUI sends N `ping <id>` commands, one every MS ms. The
-robot answers each with `#P <id> <t_ms>` in its next controller cycle, so a
-round trip includes up to 10 ms of waiting for that cycle, like every real
-command. The TUI reports the median, p95, p99 and max, and saves every ping
-to `logs/latency_<link>_<time>.csv` (`id, sent_s, rtt_ms, robot_leg_ms,
-robot_t_ms, lost, pwm_left, pwm_right`).
-
-Through the logger, the logger also times its own leg (forwarding the ping
-to receiving the answer) and adds it to the answer. The TUI reports that as
-the "robot leg" (WiFi + robot) and the rest as the "logger share" (local
-sockets plus the logger's own work, such as the table and Rerun).
-
-To compare the three links, run the same test on each, with the robot in
-the same place and the motors in the same state:
-
-1. logger running, `python tools/motor_tui.py`, `ping 500 20`
-2. logger stopped, `python tools/motor_tui.py --direct`, `ping 500 20`
-3. USB cable, `python tools/motor_tui.py --serial /dev/ttyACM0`, `ping 500 20`
-
-Repeat with the motors running (`b 40` before the test) and, for WiFi, at a
-few distances. At 115200 baud, USB carries about 11.5 kB/s; the 100 Hz
-telemetry uses about 7 kB/s of that, so a ping answer can queue behind it.
-
-#### Robot replies
+### Robot replies
 
 Lines from the robot that start with `#` are replies, not telemetry. The
 14-column telemetry is unchanged.
@@ -607,8 +490,7 @@ enc_r, rest_ok`. `enc_us` is when the encoders were read.
 python3 bench/1.2_deadband/analyse.py logs/bench_deadband_<time>.csv
 ```
 
-Results go in `bench/1.2_deadband/<csv name>/`. `tools/fake_robot.py` can
-fake this test if you want to try it without the robot.
+Results go in `bench/1.2_deadband/<csv name>/`.
 
 #### Keep-turning test
 
@@ -622,10 +504,6 @@ count for 300 ms). The PWM at the last count is how low it can go and keep
 turning.
 
 Columns: `trial, phase, wheel, pwm, t_ms, enc_us, enc_ok, enc_l, enc_r`.
-
-```bash
-python3 bench/1.3_keepturn/analyse.py logs/bench_keepturn_<time>.csv
-```
 
 #### Gain test (speed vs PWM)
 
@@ -642,14 +520,6 @@ stalls at the bottom.
 Columns: `trial, leg (down/up), phase (rest/settle/hold), wheel, pwm, t_ms,
 enc_us, enc_ok, enc_l, enc_r`.
 
-```bash
-python3 bench/1.5_gain/analyse.py [--fit-max PWM] logs/bench_gain_<time>.csv
-```
-
-Gives the speed at each level (down and up separately), a linear fit with
-the `*_ff_offset_pwm` / `*_ff_mm_s_per_pwm` values for the config, a
-quadratic fit for comparison on held-back levels, and whether the speed
-flattens at the top. If it does, `--fit-max` fits the line below that.
 
 ### Wheel speed control (`vel`)
 
@@ -734,63 +604,6 @@ to `bench/3.4_spatial_response/<run>/` (`summary.csv`, `profiles.csv`, and
 each sensor's distance from the wheel midpoint and pass it with
 `--radius 45 45 45 45 45`; the spread scales with it. If the script warns the
 samples are coarse, spin slower or set `TELEMETRY_INTERVAL_MS` to 20.
-
-### Floor map from a run (`tools/surface_map.py`)
-
-Rebuilds the floor pattern the surface sensors passed over. It recomputes the
-pose from the encoder columns and places each reading at its sensor's floor
-position, so any motion works, including turns that don't stay centred.
-
-```bash
-python tools/surface_map.py logs/<run>.csv --fit-separation --fill 3 --plot
-```
-
-- Output in `bench/surface_map/<run>/`: `map.png` (1 px per `--cell` mm, +y
-  up, grey where no sensor passed), `map.npz` (the grid), and `map_plot.png`
-  with mm axes and the robot's path (`--plot`, needs matplotlib).
-- The wheel separation matters most: a few % off twists later passes against
-  earlier ones. `--fit-separation` picks the value at which overlapping passes
-  agree best; it needs passes that cross the same floor.
-- All five sensors sit on one 45 mm circle, so a spin on the spot images only
-  a thin ring. Move between spins or drive in lanes to cover an area; `--fill`
-  closes small gaps between tracks.
-- Sensor positions default to the Digital Twin's (`--radius`, `--angles`).
-  Measure your robot's: on a spin all five sensors sweep the same ring and
-  their samples interleave, but each degree of angle error shifts a sensor's
-  samples about 0.8 mm.
-- Readings are interpolated along each sensor's track (`--no-interp` to turn
-  off). `--sharp` adds `map_sharp.png`, black or white at the 50 % level.
-- For a sharp map, record slowly: spin with `vel -20 20` (not raw `pwm`, which
-  spins fast and slips) and, for mapping runs, set `TELEMETRY_INTERVAL_MS` to
-  10. That puts samples about 0.2 mm apart instead of 5 mm.
-
-### Surface sensor black/white levels (`tools/sensor_levels.py`)
-
-From a run over tape (such as a slow spin), labels each reading black when
-the sensor was well inside a tape pass and white when well away from any edge
-(`--margin`, default 5 mm), skipping readings near edges. Per sensor it
-reports white and black mean, noise and extremes, the separation, the gap
-between the classes, a suggested threshold, and errors at `LINE_THRESHOLD`.
-
-```bash
-python tools/sensor_levels.py logs/<run>.csv --separation 83.2
-```
-
-Results go to `bench/3.2_sensor_levels/<run>/levels.csv`.
-
-### Statistics from a saved run (`tools/stats.py`)
-
-Give the CSV file and one or more column names:
-
-```bash
-python tools/stats.py logs/run_20261007_171309.csv dn1 dn2 dn3
-```
-
-For each column it prints the mean, minimum, maximum, standard deviation and
-variance over the whole run, plus the number of records and the run length
-(from `t_ms`). The standard deviation and variance are population values,
-since the file holds every record of the run. An unknown column name prints
-the list of valid ones.
 
 ### Current limitations
 
