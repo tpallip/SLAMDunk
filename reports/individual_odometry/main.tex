@@ -42,8 +42,7 @@ $r$ (a spin measures $B/r$). \emph{Square.} With $r$ and $B$ frozen, one lap of 
 5 laps each way from the same marked start. Residual = measured minus
 odometry change over the lap, in the start frame. The marks should be
 97\,mm apart but read 94.3--97.5, so headings are good to about $\pm1^\circ$.
-With one distance and 3 repeats (fewer than the exercises ask), the
-square is the held-out check.
+One distance, 3 repeats: fewer than the exercises ask.
 
 \section*{Results and interpretation}
 \ReportPlot{figures/fig1_calibration.pdf}{Wheel radius and separation}
@@ -54,8 +53,7 @@ square is the held-out check.
 
 The effective radius is 16.26\,mm (median, sd 0.06), 1.6\,\% above the
 nominal 16.0, which had under-read distance by that much
-(Fig.~\ref{fig:behaviour}). Reverse reads 16.31 vs 16.23\,mm, half of it one
-likely misplaced run. $B$ is
+(Fig.~\ref{fig:behaviour}). $B$ is
 $84.43 \pm 0.03$\,mm, the same both ways; nominal 84\,mm under-read rotation by
 1.1\,\%. CAD gives 85.2\,mm: the effective $B$ is where the tyres
 grip, not a ruler length. A left/right radius
@@ -73,15 +71,17 @@ remains is $-2.14\pm0.47^\circ$ acw and $-1.02\pm0.50^\circ$ cw per lap, with
 position 1--5\,mm, the same sign on all 10 laps: systematic. Split by
 UMBmark, $-1.58^\circ$ is common (right wheel about 0.2\,\% smaller) and
 $-0.56^\circ$ differential ($B$ about 0.15\,\% short). As the exercise says, we did not
-refit to it; a fit to the end poses, $r_R/r_L = 0.9985$,
-$B = 84.56$\,mm, would cut rms error 3.5$\to$1.8\,mm and $1.7\to0.7^\circ$,
-leaving $-0.5^\circ$ a lap.
+refit to it. A fit to these end poses ($r_R/r_L = 0.9985$,
+$B = 84.56$\,mm) is in-sample, so we tested it on 13 earlier
+line-follower runs (69 acw laps, 50--108\,mm/s), where each straight
+truly heads a multiple of $90^\circ$. Odometry recomputed from their
+encoder counts drifts $-1.14\pm0.08^\circ$/lap with our values and
+$+0.37\pm0.08^\circ$ with the fit: the right way, a third too far, so the
+square overstated the error. Drift did not grow with speed ($p=0.15$).
 
-Other runs set the limits. After 50 fast arcs or $\sim$105 fast spins,
-odometry heading was 17--37$^\circ$ wrong: slip the encoders cannot see. On
-the line course, heading crept $1.2^\circ$/lap over 14 laps, the same sign
-as the square. A replay of a recorded path stayed 4.4\,mm rms from the line
-(follower 2.6\,mm, one replay). Only 60\,mm/s was tested; the gyro was not.
+After 50 fast arcs or $\sim$105 fast spins,
+odometry heading was 17--37$^\circ$ wrong: slip the encoders cannot see. A replay of a recorded path stayed 4.4\,mm rms from the line
+(follower 2.6\,mm, one replay). The square was driven only at 60\,mm/s; the gyro was not tested.
 
 \section*{Implications for the digital twin}
 The twin drives its wheels with the same geometry its odometry uses, so
@@ -90,17 +90,16 @@ give its true wheels the systematic error measured here:
 \[ \Delta\theta_\text{lap} \approx \frac{L_s}{B}\frac{r_R-r_L}{\bar r}
    \mp 360^\circ\frac{B_\text{true}-B}{B}, \]
 with $L_s$ the straight length per lap (1027\,mm here), upper sign acw. Fitted values:
-$-1.0^\circ \mp 0.55^\circ$ ($\sim$5\,mm per 300\,mm side), plus the $-0.5^\circ$
+$-1.0^\circ \mp 0.55^\circ$, plus the $-0.5^\circ$
 left gives the measured $-2.1$/$-1.0^\circ$.
 Otherwise robot--twin replay gaps get blamed on pure pursuit.
-Fast turns need a slip model, not geometry. Check: 5
-new laps each way at follower speed (120\,mm/s); expect the same
-$1$--$2^\circ$; error growing with speed would point to slip.
+Fast turns need a slip model, not geometry.
 
 \EvidenceNote{\raggedright Code: \texttt{tools/move\_test.py},
-\texttt{odom\_rectangle.py}, \texttt{make\_figures.py}. Data (and
+\texttt{odom\_rectangle.py}, \texttt{make\_figures.py},
+\texttt{line\_laps.py}. Data (and
 \texttt{geometry\_fit.py}):
-\texttt{bench/geometry/}, \texttt{logs/odom\_rectangle/},
+\texttt{bench/geometry/}, \texttt{logs/odom\_rectangle/}, \texttt{data/line\_laps/},
 \texttt{bench/\{0.4\_encoder\_quality, twist\_test, line\_position,
 path\_reproduction\}/}. [1]~Borenstein \& Feng, \emph{IEEE Trans.\ Robot.\
 Autom.} 12(6), 1996.}
