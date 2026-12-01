@@ -24,7 +24,7 @@ class Robot_c {
   float leftCounts = 0, rightCounts = 0;  // the encoders report the whole part
   // diagnostic switch (sensor_delay_ms, default 0): the sensors read where
   // the robot was this long ago
-  int sensorDelayMs = 0;
+  float sensorDelayMs = 0;
   java.util.ArrayDeque<float[]> pastPoses = new java.util.ArrayDeque<float[]>();
 
   // mapLineWidthMm: the line's width on this map, for the sensors' spot model
@@ -37,7 +37,7 @@ class Robot_c {
     surfaceOffsetX = surfaceOffsetXIn;
     surfaceOffsetY = surfaceOffsetYIn;
     motors = new MotorsModel_c(cfg);
-    sensorDelayMs = (int) cfg.getFloat("sensor_delay_ms", 0);
+    sensorDelayMs = cfg.getFloat("sensor_delay_ms", 0);
     // measured sensor levels, the same ones the robot normalises with, and
     // each sensor's measured spot (no _surface section, or sensor_spot=0 in a
     // batch run: point sensors, the original model)
@@ -67,9 +67,20 @@ class Robot_c {
   void getSurfaceSensors() {
     float x = truth.x, y = truth.y, th = truth.theta;
     if (sensorDelayMs > 0) {
-      // the newest pose that is at least sensorDelayMs old
+      // the pose sensorDelayMs ago, in a straight line between the two
+      // stored poses either side of it (they are 10 ms apart)
+      float target = simulationMillis - sensorDelayMs;
+      float[] newer = {simulationMillis, truth.x, truth.y, truth.theta};
       for (float[] p : pastPoses) {
-        if (simulationMillis - p[0] >= sensorDelayMs) { x = p[1]; y = p[2]; th = p[3]; break; }
+        if (p[0] <= target) {
+          float f = newer[0] > p[0] ? (target - p[0]) / (newer[0] - p[0]) : 0;
+          x = lerp(p[1], newer[1], f);
+          y = lerp(p[2], newer[2], f);
+          th = lerp(p[3], newer[3], f);
+          break;
+        }
+        newer = p;
+        x = p[1]; y = p[2]; th = p[3];   // not far enough back yet: the oldest so far
       }
     }
     for (int i = 0; i < sensors.length; i++) {
