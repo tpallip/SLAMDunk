@@ -1,0 +1,13 @@
+run,file,front_x,front_y,back_x,back_y
+acw start,,0,-47,0,50
+acw 01,acw_02.csv,-2,-38,6,58
+acw 02,acw_03.csv,0,-45,9,51
+acw 03,acw_04.csv,-6,-38,2,56
+acw 04,acw_05.csv,0,-29,7,65
+acw 05,acw_06.csv,-4,-32,8,63
+cw start,,0,50,0,-47
+cw 01,cw_02.csv,6,58,-2,-38
+cw 02,cw_03.csv,2,48,-2,-49
+cw 03,cw_04.csv,0,55,-4,-40
+cw 04,cw_05.csv,9,61,-1,-36
+cw 05,cw_06.csv,0,52,-2,-43

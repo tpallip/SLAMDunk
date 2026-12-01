@@ -1,0 +1,109 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{cw2026-report}
+
+% DRAFT 2026-11-29. Numbers from make_figures.py (this folder),
+% bench/geometry/geometry.md and logs/odom_rectangle/.
+
+\newcommand{\ReportTitle}{Calibrating and Checking Wheel Odometry}
+\newcommand{\ReportSubtitle}{Wheel geometry from measured runs, and its error over a closed square}
+\newcommand{\StudentID}{[REPLACE ME - 7 digit number]}
+
+\begin{document}
+\ReportHeader
+
+\begin{multicols*}{2}
+\raggedcolumns
+
+\section*{Subsystem and investigation aim}
+The subsystem is wheel odometry on our Pololu 3pi+. Every 10\,ms the
+pose moves $(s_L+s_R)/2$ and turns $(s_R-s_L)/B$, with wheel travel
+$s = 2\pi r\,\Delta n/358.3$, so it rests on two numbers: wheel radius $r$
+and wheel separation $B$. Our task records a line-follower run as odometry and replays it with pure
+pursuit, so odometry error is reproduction error; the twin's odometry is
+exact.
+
+Following the course's odometry exercises: can $r$ and $B$ be found from
+simple hand-measured runs, and what error is left over a closed square
+driven both ways? By UMBmark [1], unequal radii give a heading error of the
+same sign clockwise (cw) and anticlockwise (acw); a wrong $B$ flips sign.
+
+\section*{Measurement approach}
+\emph{Encoders.} Ten hand turns per wheel gave 357.7 (L) and 358.7--358.9
+(R) counts/rev, within reading error ($\pm5$) of 358.3: kept.
+\emph{Radius.} \texttt{move ±250} at 60\,mm/s on a printed mm grid, 3 forward
+and 3 reverse runs with readings. The pose came from two marks on the
+robot's centreline, front and back, about 97\,mm apart, read to $\pm1$\,mm; then
+$r = r_\text{old}\,d_\text{true}/d_\text{odom}$. \emph{Separation.} 10
+turns on the spot (\texttt{turn ±3600}, 40\,mm/s), 2 acw and 1 cw; true
+angle = 3600$^\circ$ plus the mark line's offset from the start, and
+$B = B_\text{old}\,\theta_\text{odom}/\theta_\text{true}$, rescaled to the new
+$r$ (a spin measures $B/r$). \emph{Square.} With $r$ and $B$ frozen, one lap of the course rectangle
+($301.3\times212.0$\,mm) open loop: 60\,mm/s straights, $90^\circ$ spins,
+5 laps each way from the same marked start. Residual = measured minus
+odometry change over the lap, in the start frame. The marks should be
+97\,mm apart but read 94.3--97.5, so headings are good to about $\pm1^\circ$.
+With one distance and 3 repeats (fewer than the exercises ask), the
+square is the held-out check.
+
+\section*{Results and interpretation}
+\ReportPlot{figures/fig1_calibration.pdf}{Wheel radius and separation}
+  {Left: radius per 250\,mm straight (bars: $\pm1$\,mm marks). Right:
+   separation per 10-turn spin, at $r = 16.26$\,mm. Lines: value used,
+   nominal, and ruler/CAD.}
+  {fig:behaviour}
+
+The effective radius is 16.26\,mm (median, sd 0.06), 1.6\,\% above the
+nominal 16.0, which had under-read distance by that much
+(Fig.~\ref{fig:behaviour}). Reverse reads 16.31 vs 16.23\,mm, half of it one
+likely misplaced run. $B$ is
+$84.43 \pm 0.03$\,mm, the same both ways; nominal 84\,mm under-read rotation by
+1.1\,\%. CAD gives 85.2\,mm: the effective $B$ is where the tyres
+grip, not a ruler length. A left/right radius
+difference was not resolvable ($-0.4 \pm 0.5^\circ$ per 250\,mm).
+
+\ReportPlot{figures/fig2_square_heading.pdf}{Square heading}
+  {Heading change over one square lap, measured from the marks vs
+   odometry, 5 laps each way. Dashed: perfect odometry; solid: mean
+   residual. Bars: $\pm1^\circ$ marking.}
+  {fig:check}
+
+The open-loop laps close badly (1--7$^\circ$ off), but odometry sees
+that driving error ($r = 0.96$ acw, 0.97 cw; Fig.~\ref{fig:check}). What
+remains is $-2.14\pm0.47^\circ$ acw and $-1.02\pm0.50^\circ$ cw per lap, with
+position 1--5\,mm, the same sign on all 10 laps: systematic. Split by
+UMBmark, $-1.58^\circ$ is common (right wheel about 0.2\,\% smaller) and
+$-0.56^\circ$ differential ($B$ about 0.15\,\% short). As the exercise says, we did not
+refit to it; a fit to the end poses, $r_R/r_L = 0.9985$,
+$B = 84.56$\,mm, would cut rms error 3.5$\to$1.8\,mm and $1.7\to0.7^\circ$,
+leaving $-0.5^\circ$ a lap.
+
+Other runs set the limits. After 50 fast arcs or $\sim$105 fast spins,
+odometry heading was 17--37$^\circ$ wrong: slip the encoders cannot see. On
+the line course, heading crept $1.2^\circ$/lap over 14 laps, the same sign
+as the square. A replay of a recorded path stayed 4.4\,mm rms from the line
+(follower 2.6\,mm, one replay). Only 60\,mm/s was tested; the gyro was not.
+
+\section*{Implications for the digital twin}
+The twin drives its wheels with the same geometry its odometry uses, so
+its paths never rotate. Keep 16.26/84.43\,mm for the twin's odometry but
+give its true wheels the systematic error measured here:
+\[ \Delta\theta_\text{lap} \approx \frac{L_s}{B}\frac{r_R-r_L}{\bar r}
+   \mp 360^\circ\frac{B_\text{true}-B}{B}, \]
+with $L_s$ the straight length per lap (1027\,mm here), upper sign acw. Fitted values:
+$-1.0^\circ \mp 0.55^\circ$ ($\sim$5\,mm per 300\,mm side), plus the $-0.5^\circ$
+left gives the measured $-2.1$/$-1.0^\circ$.
+Otherwise robot--twin replay gaps get blamed on pure pursuit.
+Fast turns need a slip model, not geometry. Check: 5
+new laps each way at follower speed (120\,mm/s); expect the same
+$1$--$2^\circ$; error growing with speed would point to slip.
+
+\EvidenceNote{\raggedright Code: \texttt{tools/move\_test.py},
+\texttt{odom\_rectangle.py}, \texttt{make\_figures.py}. Data (and
+\texttt{geometry\_fit.py}):
+\texttt{bench/geometry/}, \texttt{logs/odom\_rectangle/},
+\texttt{bench/\{0.4\_encoder\_quality, twist\_test, line\_position,
+path\_reproduction\}/}. [1]~Borenstein \& Feng, \emph{IEEE Trans.\ Robot.\
+Autom.} 12(6), 1996.}
+
+\end{multicols*}
+\end{document}
