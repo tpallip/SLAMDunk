@@ -23,16 +23,16 @@ robot on a fixed route: the robot is taken along the route once while it
 records its path, and then repeats it on its own \cite{furgale2010}. In our
 version a Pololu 3pi+ with a StampC3 controller is taught by following a
 printed line while it records its odometry, and repeats the recording with
-pure pursuit \cite{coulter1992}, ignoring the line. In our runs repeating
-added only 0.0--1.0\,mm rms to the recorded path's own error, so the quality
-of the reproduced path is set by the line following and odometry. That is the behaviour
+pure pursuit \cite{coulter1992}, ignoring the line. In 12 replays of our
+recordings, repeating changed the path error by $-$0.8 to +0.6\,mm on
+average, so the quality of the reproduced path is set by the line following. That is the behaviour
 studied here, on two courses (Fig.~\ref{fig:setup}). The
 \textbf{rectangle} (A3, 19\,mm line) has four sharp corners where the robot
 loses the line and spins to find it, which tests how fast it reacts. The \textbf{path
 course} (A1, 18.5\,mm line) runs from a start pad to an end pad, with two
 direction changes, the second straight into a 90\,mm-radius U-turn.
 
-\PaperFigure[31mm]{figures/course.pdf}{}{}
+\PaperFigure[29mm]{figures/course.pdf}{}{}
   {The two courses at the same scale. Red cross: axle at the start; blue
    arrow: start heading. (a) Rectangle, run anticlockwise. (b) Path course;
    the pads are arcs at the sensors' distance from the axle, so all five
@@ -57,7 +57,7 @@ Fig.~\ref{fig:implementation} shows the distributed system. All settings live in
 file, \texttt{robot.json}, which the logger node sends to the robot and the twin
 reads, so both always use the same parameters.
 
-\PaperFigure[49mm]{figures/architecture.pdf}{}{}
+\PaperFigure[46mm]{figures/architecture.pdf}{}{}
   {System architecture. Blue: the real robot; orange: the twin; grey: laptop
    tools. The follower's states run left to right; a search spin starts
    when the middle sensor loses the line.}
@@ -172,8 +172,8 @@ true pose.
   mean $e$ per 50\,mm of path, robot vs twin.
 \item \textbf{Line losses}: search spins (PWM $\pm$35) per run.
 \item \textbf{Replay path error}: rms of $e$ in a pure pursuit replay, the
-  end measure for path reproduction. The twin cannot replay, so its
-  following path error stands in (replays add 0.0--1.0\,mm).
+  end measure for path reproduction (twins: true pose, from the
+  recording's start).
 \item \textbf{Search time}: time to find the line per corner (ms,
   rectangle), with lap time. A run succeeds if it reaches the end pad.
 \end{itemize}
@@ -182,11 +182,13 @@ sideways position and heading error.
 
 \textbf{Procedure.} Robot runs start from rest on the start mark and log
 pose, PWMs, encoder counts and raw sensors every 10\,ms. The rectangle
-(4 runs, first 30\,s) and replays are development runs. For the path
+(4 runs, first 30\,s) is development runs. For the path
 course we re-measured the Table~\ref{tab:stage1} values on the A1 print,
 froze config and twin (commit 1a0cb1e), and had both twins predict all 12
 settings (3 runs each) before the robot ran them 3 times each in a shuffled
-order (one extra run at $k_p$ 40: 37 in all; none excluded).
+order (one extra run at $k_p$ 40: 37 in all; none excluded). Last, both
+twins replayed the 120 and 170\,mm/s recordings (commands 10\,ms late;
+commit fbd1328) before the robot replayed each twice.
 
 \section{Results}
 
@@ -219,7 +221,7 @@ Lap time (s) & 9.97 & 10.35 & 10.75 \\
 \end{tabularx}
 \end{minipage}
 
-\PaperFigure[37mm]{figures/offset_120.pdf}{}{}
+\PaperFigure[31mm]{figures/offset_120.pdf}{}{}
   {Line offset (mean over each 50\,mm; + = line to the robot's left) on the path course at 120\,mm/s,
    $k_p$ 55, $k_i$ 300. Blue: 3 robot runs. Grey: stage-2 twin, 3 runs
    (true pose). Orange: realistic twin, 3 runs (line: mean, band: range).
@@ -241,7 +243,7 @@ turn from the first curve when the line turned right. We could not improve the r
 faster unwind of the integral and a derivative term were left untried on
 it.
 
-\PaperFigure[32mm]{figures/losses_170.pdf}{}{}
+\PaperFigure[27mm]{figures/losses_170.pdf}{}{}
   {Line losses per run at 170\,mm/s against (a) the gain at $k_i$ 300 and
    (b) $k_i$ at $k_p$ 55. Dots: runs; bars: means; $n$ under each group.
    Both twins were predicted before the robot ran.}
@@ -269,29 +271,47 @@ robot's mean offset to 0.7\,mm rms over the first 400\,mm (stage-2 twin:
 1.3; robot run to run: 0.5), and its path error was the closer in all 12
 settings.
 
-\textbf{Path reproduction} (Table~\ref{tab:replay}). The realistic twin
-comes within 0.7\,mm of the robot's replays at 170\,mm/s ($k_p$ 80) and
-1.9\,mm at 120\,mm/s; the stage-2 twin is 7 times too optimistic (2 times at $k_p$ 40).
+\textbf{Path reproduction} (Table~\ref{tab:replay}). Replays matched
+their recordings; two of one recording differed by up to 4\,mm (hand
+placement). Both twins tracked as the robot did but predicted 1.9
+(realistic) and 2.9\,mm (stage-2) less path error.
 
 \begin{minipage}{\linewidth}
-\captionof{table}{Path error, rms (mm): robot recordings, their replays
-(2 per recording), and each twin's predicted path error.}
+\captionof{table}{Path error of replays, rms (mm), 3 recordings per speed,
+2 robot replays each (range); pairs: 120 / 170\,mm/s. Tracking: odometry to
+the recording. Placement-free: odometry path fitted onto the course.}
 \label{tab:replay}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X ccc c@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccc@{}}
 \toprule
  & \textbf{Record.} & \textbf{Replay} & \textbf{Realistic} & \textbf{Stage-2} \\
 \midrule
-120\,mm/s, $k_p$ 55 & 4.4 & 4.8 & 2.9 & 0.7 \\
-170\,mm/s, $k_p$ 80 & 5.9 & 5.9 & 5.2 & 0.8 \\
-170\,mm/s, $k_p$ 40 & 7.0 & 8.0 & 4.7 & 3.9 \\
+120\,mm/s & 5.8 & 6.4 (4.3--8.5) & 3.7 & 3.4 \\
+170\,mm/s & 7.7 & 6.8 (5.7--10.2) & 5.8 & 4.0 \\
+Tracking & -- & 2.2 / 2.6 & 2.2 / 2.6 & 2.3 / 2.6 \\
+Placement-free & 4.4 / 6.7 & 2.8 / 4.7 & 3.0 / 5.7 & 2.6 / 3.2 \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
 
 \section{Discussion and conclusion}
 \subsection*{Interpretation}
+
+With identical logic, every gap (Table~\ref{tab:gaps}) lies in the
+models or the environment; the stage-2 twin hid its path-error gap until
+the speed rose.
+
+The realistic twin is still steadier than the robot: fewer losses in all
+12 settings (3.3 vs 9.0 a run), and a lower path error than every robot
+run in 11. After the robot runs we let each
+twin sensor read where the robot was 10 or 20\,ms earlier and reran every
+setting. With 20\,ms the mean error in path error
+fell from 2.7 to 0.9\,mm, but it lost the line too often at high gain (51
+vs 14 at $k_p$ 110, 16--62 across runs); 10\,ms gave the smallest error in
+losses (3.7, from 5.7). No single delay closed both gaps. The sensors are likely read 10--20\,ms late, a lead found after the
+runs, not a measurement.
+
 \begin{minipage}{\linewidth}
 \captionof{table}{Sim-to-real gaps found (none in the controller logic).}
 \label{tab:gaps}
@@ -310,20 +330,6 @@ Sensor delay & realistic twin loses the line a third as often as the robot; a 10
 \end{tabularx}
 \end{minipage}
 
-With identical logic, every gap (Table~\ref{tab:gaps}) lies in the
-models or the environment; the stage-2 twin hid its path-error gap until
-the speed rose.
-
-The realistic twin is still steadier than the robot: fewer losses in all
-12 settings (3.3 vs 9.0 a run), and a lower path error than every robot
-run in 11. After the robot runs we let each
-twin sensor read where the robot was 10 or 20\,ms earlier and reran every
-setting. With 20\,ms the mean error in path error
-fell from 2.7 to 0.9\,mm, but it lost the line too often at high gain (51
-vs 14 at $k_p$ 110, 16--62 across runs); 10\,ms gave the smallest error in
-losses (3.7, from 5.7). No single delay closed both gaps. The sensors are likely read 10--20\,ms late, a lead found after the
-runs, not a measurement.
-
 \subsection*{Limitations and next experiment}
 \emph{Robot runs.} 3 runs per setting in one session, placed by hand; at
 $k_p$ 40 the runs split into 8--9 and 31--33 losses.
@@ -332,7 +338,8 @@ $k_p$ 40 the runs split into 8--9 and 31--33 losses.
 86, right 62\,ms); Gaussian spots, no slip; 10\,ms time steps.
 
 \emph{Scope and metric.} One robot, two courses. The offset mixes position
-and heading error and is good to about 1\,mm.
+and heading error; on robot replays it reads 2.9\,mm above odometry,
+unexplained.
 
 \emph{Next experiment.} Measure the sensor delay on the robot, add it,
 freeze the twin and predict new settings.
@@ -346,26 +353,23 @@ with bench values and nothing fitted, made the twin match the robot
 before it ran: its mean offset profile within 0.7\,mm rms of the robot's
 over the first 400\,mm at 120\,mm/s, and the rise in line losses with gain
 above $k_p$ 55 at 170\,mm/s that the stage-2 twin did not show at all. It
-still loses the line a third as often as the robot. For path reproduction,
-the stage-2 twin predicts a reproduced path error of 0.7--0.8\,mm where the
-robot's replays show 4.8--5.9\,mm; the realistic twin predicts
-2.9--5.2\,mm, within 0.7\,mm of the robot at 170\,mm/s.
+still loses the line a third as often as the robot. Repeating a path added
+nothing to it, so reproduction error lies in teaching and hand placement.
 The gap that remains comes from simplifications in the twin's physical
 models, not from the controller, likely a 10--20\,ms sensor delay.
 
 \section*{Evidence and sources}
 {\footnotesize\raggedright
 \begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
-\item \textbf{How to reproduce} (paths from the repository root):
-  \url{reports/group_report/REPRODUCE.md}.
-\item \textbf{Data} (\url{reports/group_report/data/}): \url{robot/},
+\item \textbf{Steps:} \url{reports/group_report/REPRODUCE.md}.
+  \textbf{Data} (\url{reports/group_report/data/}): \url{robot/},
   \url{twin/} (true pose); test runs \texttt{a1\_*} (\texttt{ideal} =
   stage-2); \url{MANIFEST.csv} maps each file to its log.
-\item \textbf{Test design, run sheet, predictions:}
-  \url{bench/a1_experiment/}; calibration in \url{bench/} (\url{a1_print/}).
-\item \textbf{Figures 3--4, path-course and delay numbers:}
-  \url{reports/group_report/make_figures.py}.
-\item \textbf{Table~\ref{tab:rect}:} \url{tools/compare_runs.py}.
+\item \textbf{Design, predictions:} \url{bench/a1_experiment/};
+  calibration \url{bench/} (\url{a1_print/}).
+\item \textbf{Figures 3--4, numbers:} \url{reports/group_report/make_figures.py};
+  \textbf{Table~\ref{tab:replay}:} \url{bench/replay_twin/};
+  \textbf{Table~\ref{tab:rect}:} \url{tools/compare_runs.py}.
   \textbf{Code:} \url{StampC3_Template/}, \url{DigitalTwin/},
   \url{tools/twin_replay}.
 \end{itemize}
