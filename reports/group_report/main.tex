@@ -143,7 +143,7 @@ Motor response & dead time 50 [48--52]\,ms moving, 94\,ms from rest; lag time co
 Speed loop & PI ($k_p$ 0.3, $k_i$ 3) holds 30--80\,mm/s within 1\,\% & 3--6 floor runs per setting \\
 Encoders & 358.3 counts/rev; speed over 10\,ms has 11--21\,\% sd & 10 hand turns per wheel; steady PWM with wheels clear \\
 Geometry & wheel radius 16.26\,mm, separation 84.43\,mm & 250\,mm drives and 10 spins, end pose read off a mm grid \\
-Odometry & 1--4\,mm and 1--2$^\circ$ drift per lap & rectangle laps without the line, end pose marked by hand \\
+Odometry & 1--5\,mm and 1--2$^\circ$ drift per lap & rectangle laps without the line, end pose marked by hand \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -186,7 +186,7 @@ pose, PWMs, encoder counts and raw sensors every 10\,ms. The rectangle
 course we re-measured the Table~\ref{tab:stage1} values on the A1 print,
 froze config and twin (commit 1a0cb1e), and had both twins predict all 12
 settings (3 runs each) before the robot ran them 3 times each in a shuffled
-order (one extra run at $k_p$ 40: 37 in all; none excluded). Last, both
+order (one unplanned extra run at $k_p$ 40: 37 in all; none excluded). Last, both
 twins replayed the 120 and 170\,mm/s recordings (commands 10\,ms late;
 commit fbd1328) before the robot replayed each twice.
 
@@ -265,16 +265,17 @@ same steps (Table~\ref{tab:stage1}). With both, the twin got the effect
 of gain above $k_p$ 55 right (Fig.~\ref{fig:result-two}): losses rose
 from 3 a run to 11 at 110 (PWM 100 for 30\,\%), but
 missed the robot's failures at $k_p$ 40. In $k_i$ it predicted the fewest
-losses at 150--300 and more at 0 and 450, as on the robot. On the rectangle its search per corner rose from 500 to
+losses at 150, as on the robot. On the rectangle its search per corner rose from 500 to
 620\,ms (robot 680). At 120\,mm/s on the path course it matched the
 robot's mean offset to 0.7\,mm rms over the first 400\,mm (stage-2 twin:
 1.3; robot run to run: 0.5), and its path error was the closer in all 12
 settings.
 
 \textbf{Path reproduction} (Table~\ref{tab:replay}). Replays matched
-their recordings; two of one recording differed by up to 4\,mm (hand
-placement). Both twins tracked as the robot did but predicted 1.9
-(realistic) and 2.9\,mm (stage-2) less path error.
+their recordings; two of one recording differed by up to 4\,mm, unseen
+by odometry (likely hand placement). Both twins tracked as the robot did
+but predicted 1.9 (realistic) and 2.9\,mm (stage-2) less path error;
+without placement, +0.6 and $-$0.9\,mm.
 
 \begin{minipage}{\linewidth}
 \captionof{table}{Path error of replays, rms (mm), 3 recordings per speed,
@@ -299,18 +300,18 @@ Placement-free & 4.4 / 6.7 & 2.8 / 4.7 & 3.0 / 5.7 & 2.6 / 3.2 \\
 \subsection*{Interpretation}
 
 With identical logic, every gap (Table~\ref{tab:gaps}) lies in the
-models or the environment; the stage-2 twin hid its path-error gap until
-the speed rose.
+models or the environment; the stage-2 twin looked accurate only on the
+rectangle.
 
 The realistic twin is still steadier than the robot: fewer losses in all
 12 settings (3.3 vs 9.0 a run), and a lower path error than every robot
-run in 11. After the robot runs we let each
-twin sensor read where the robot was 10 or 20\,ms earlier and reran every
-setting. With 20\,ms the mean error in path error
-fell from 2.7 to 0.9\,mm, but it lost the line too often at high gain (51
-vs 14 at $k_p$ 110, 16--62 across runs); 10\,ms gave the smallest error in
-losses (3.7, from 5.7). No single delay closed both gaps. The sensors are likely read 10--20\,ms late, a lead found after the
-runs, not a measurement.
+run in 11. After the robot runs we measured two sensing effects. On the
+course the sensors read darker than the bench black (DN3 2510 vs 2034;
+DN2, DN4 at the 2942 cap), so readings clip, and timing firmware showed
+each reading is about 4--7\,ms old. With both, the twin's mean path-error
+error fell from 2.7 to 1.2\,mm, but it lost the line 6.4 times a run
+(robot 9.0). A 15--20\,ms delay fitted the speed tests better, but failed
+on the gain tests and is longer than measured.
 
 \begin{minipage}{\linewidth}
 \captionof{table}{Sim-to-real gaps found (none in the controller logic).}
@@ -322,10 +323,10 @@ runs, not a measurement.
 \toprule
 \textbf{Gap} & \textbf{Evidence} \\
 \midrule
-Sensor spot & stage-2 twin 0.75 vs robot 5.6--6.0\,mm rms; no losses at 170\,mm/s at any gain \\
-Motor dead time & stage-2 twin: gain has no effect; robot: worse; search 500 vs 680\,ms \\
+Motor dynamics & without dead time and lag: no losses at 170\,mm/s, gain has no effect; search 500 vs 680\,ms \\
+Sensor spot & points read only 0 or 1 (robot: in between 73--87\,\%); spots alone make the twin steadier \\
 Motor speed & raw PWM 125 vs 111\,mm/s; removed by the speed loop \\
-Sensor delay & realistic twin loses the line a third as often as the robot; a 10 or 20\,ms delay narrows the gap, but neither closes it \\
+Course levels, delay & darker readings clip; 4--7\,ms old: path error gap 2.7 to 1.2\,mm, losses 3.3 to 6.4 (robot 9.0) \\
 \bottomrule
 \end{tabularx}
 \end{minipage}
@@ -338,25 +339,25 @@ $k_p$ 40 the runs split into 8--9 and 31--33 losses.
 86, right 62\,ms); Gaussian spots, no slip; 10\,ms time steps.
 
 \emph{Scope and metric.} One robot, two courses. The offset mixes position
-and heading error; on robot replays it reads 2.9\,mm above odometry,
-unexplained.
+and heading error; on replays it includes hand placement. Encoder timing
+was not measured.
 
-\emph{Next experiment.} Measure the sensor delay on the robot, add it,
-freeze the twin and predict new settings.
+\emph{Next experiment.} Freeze the twin with the measured sensing and
+predict new settings.
 
 \subsection*{Conclusion}
 The twin's logic matched the robot's exactly, so the sim-to-real gap lay in
-its physical models. Raising the speed showed which parameters matter most:
-of everything we measured in stage 1, we found that \textbf{motor dead
-time} and \textbf{sensor spot size} drive the gap. Adding just these two,
-with bench values and nothing fitted, made the twin match the robot
+its physical models. Raising the speed showed that \textbf{motor dead
+time and lag} drive the gap, while \textbf{sensor spots} make the readings
+realistic. Adding these, with bench values and nothing fitted, made the
+twin match the robot
 before it ran: its mean offset profile within 0.7\,mm rms of the robot's
 over the first 400\,mm at 120\,mm/s, and the rise in line losses with gain
 above $k_p$ 55 at 170\,mm/s that the stage-2 twin did not show at all. It
 still loses the line a third as often as the robot. Repeating a path added
 nothing to it, so reproduction error lies in teaching and hand placement.
-The gap that remains comes from simplifications in the twin's physical
-models, not from the controller, likely a 10--20\,ms sensor delay.
+Measured afterwards, darker course readings and a 4--7\,ms sensor delay
+more than halve the path-error gap; 30\,\% of the losses stay unexplained.
 
 \section*{Evidence and sources}
 {\footnotesize\raggedright
@@ -368,7 +369,8 @@ models, not from the controller, likely a 10--20\,ms sensor delay.
 \item \textbf{Design, predictions:} \url{bench/a1_experiment/};
   calibration \url{bench/} (\url{a1_print/}).
 \item \textbf{Figures 3--4, numbers:} \url{reports/group_report/make_figures.py};
-  \textbf{Table~\ref{tab:replay}:} \url{bench/replay_twin/};
+  \textbf{Table~\ref{tab:replay}:} \url{bench/replay_twin/}; \textbf{sensing:}
+  \url{bench/sensor_timing/};
   \textbf{Table~\ref{tab:rect}:} \url{tools/compare_runs.py}.
   \textbf{Code:} \url{StampC3_Template/}, \url{DigitalTwin/},
   \url{tools/twin_replay}.
