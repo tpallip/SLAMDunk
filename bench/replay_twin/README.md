@@ -79,3 +79,34 @@ misplaced (re-place it instead, if you notice before starting), or more than
 The development recordings (19-27 Nov, A3 levels) are analysed the same way
 with `run_replays.py --set dev` and `analyse.py --set dev`. That comparison
 was made after the robot replays, so it isn't a prediction.
+
+## Session and results (1 Dec 2026, 21:28-21:34)
+
+13 replays, all reached the end of the path. One excluded by the rule
+fixed above: `a1_v170_kp55_ki300_run1_replay1` lost 2.3 % of its rows (a
+145 ms WiFi gap near the end) and was re-run straight away as `replay3`.
+The rule was checked on the logger's telemetry: the replay controller's own
+log skips 1-5 % of rows by design (it acts on the latest record when two
+arrive together), as the development replays did. One logger ran for the
+whole session (`logs/a1_experiment/replays/session_telemetry.csv`).
+
+`python3 bench/replay_twin/analyse.py --set a1`, means over the 6 recordings:
+
+| | Line offset rms, sensors (robot) / true pose (twin) | Tracking rms | Placement-free rms (post hoc) |
+|---|---|---|---|
+| Recordings | 6.76 | - | 5.53 |
+| Robot replays | 6.64 (replay - recording, paired: -0.13) | 2.39 | 3.76 |
+| Ideal twin, 10 ms, fitted start | 3.74 (bias -2.90) | 2.41 | 2.89 (bias -0.87) |
+| Realistic twin, 10 ms, fitted start (main prediction) | 4.73 (bias -1.91) | 2.40 | 4.37 (bias +0.61) |
+
+- The robot's replays were as good as their recordings (-0.13 mm paired).
+- Tracking: both twins match the robot (2.3-2.5 vs 2.4 mm).
+- Main prediction: the realistic twin was 1.9 mm too optimistic on the
+  planned metric, inside the robot's two replays for 1 of 6 recordings. The
+  ideal twin was 2.9 mm too optimistic.
+- The robot's sensor-based offset (6.64) is 2.9 mm larger than its
+  odometry-based, placement-free one (3.76); on the twin the two agree to
+  about 0.5 mm. Odometry error and the A1 print reading darker than the
+  calibrated black are both candidates; this data can't tell them apart.
+- Two replays of the same recording differed by up to 4 mm (sensor metric);
+  their fitted start angles were -1.8 to +0.5 deg.

@@ -23,11 +23,12 @@ COURSE = np.loadtxt(ROOT / "bench/path_reproduction/course_a4x6/course_centrelin
 TREE = cKDTree(COURSE)
 
 
-def fit(recording):
-    """(x mm, y mm, theta deg) of the recording's start on the map, and the
-    centreline rms (mm) at the nominal start and at the fitted one."""
+def fit(recording, flag="signal"):
+    """(x mm, y mm, theta deg) of the run's start on the map, and the
+    centreline rms (mm) at the nominal start and at the fitted one.
+    flag: "signal" for a follower run, "driving" for a replay."""
     d = pe.load(Path(recording))
-    a, b = pe.section(d, "signal")
+    a, b = pe.section(d, flag)
     x, y, t = d["x_mm"][a:b], d["y_mm"][a:b], d["theta_rad"][a:b]
     c, s = math.cos(t[0]), math.sin(t[0])
     lx, ly = c * (x - x[0]) + s * (y - y[0]), -s * (x - x[0]) + c * (y - y[0])
