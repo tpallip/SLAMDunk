@@ -105,8 +105,14 @@ whole session (`logs/a1_experiment/replays/session_telemetry.csv`).
   planned metric, inside the robot's two replays for 1 of 6 recordings. The
   ideal twin was 2.9 mm too optimistic.
 - The robot's sensor-based offset (6.64) is 2.9 mm larger than its
-  odometry-based, placement-free one (3.76); on the twin the two agree to
-  about 0.5 mm. Odometry error and the A1 print reading darker than the
-  calibrated black are both candidates; this data can't tell them apart.
-- Two replays of the same recording differed by up to 4 mm (sensor metric);
-  their fitted start angles were -1.8 to +0.5 deg.
+  placement-free one (3.76). The placement-free measure is fitted, so it
+  removes the robot's hand placement; the twin, started where the recording
+  started, has none to remove (its two measures agree to about 0.5 mm). So
+  most of the 2.9 mm is likely placement; odometry error and the darker
+  course readings may add to it.
+- Two replays of the same recording differed by up to 4 mm (sensor metric)
+  with the same odometry path, so the difference is something odometry can't
+  see, likely placement. (Corrected 1 Dec: a replay's fitted start only
+  aligns its odometry shape with the course, so it says nothing about where
+  the robot was put down; the start angles quoted here before were not
+  placements.)
