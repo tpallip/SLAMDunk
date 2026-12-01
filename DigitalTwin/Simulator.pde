@@ -85,6 +85,8 @@ class Simulator {
 
   PrintWriter runLog = null;
   String runLogName = "";
+  String replayFile = null;   // batch: replay this recorded run instead of following
+  JSONObject config;
 
   Client telemetryClient;
   TCPTelemetry_c tcpTelemetry = new TCPTelemetry_c();
@@ -160,6 +162,7 @@ class Simulator {
 
   // new robot model and controller from these settings
   void useConfig(JSONObject cfg) {
+    config = cfg;
     robot = new Robot_c(cfg, surfaceImage, surfaceOffsetX, surfaceOffsetY, mapLineWidthMm);
     controller = new Controller_c(cfg);
   }
@@ -214,7 +217,7 @@ class Simulator {
     String stamp = timestamp();
     for (int i = 0; i < runs; i++) {
       randomSeed(i);
-      String way = course.equals("path") ? "path" : (homeTheta > 0 ? "cw" : "acw");
+      String way = replayFile != null ? "replay" : course.equals("path") ? "path" : (homeTheta > 0 ? "cw" : "acw");
       startRun("twin_" + stamp + "_" + way + "_seed" + i + ".csv");
       for (int k = 0; k < seconds * 1000 / simulationUpdateIntervalMs; k++) step();
       closeRunLog();
@@ -367,7 +370,11 @@ class Simulator {
     robot.resetForRun(homeX, homeY, homeTheta);
     controller.reset();
     controller.odometry.reset(homeX, homeY, homeTheta);
-    controller.setSignal(1);
+    if (replayFile != null) {
+      controller.startReplay(new PathReplay_c(replayFile, config), robot.getMillis());
+    } else {
+      controller.setSignal(1);
+    }
     openRunLog(logName);
   }
 
@@ -381,7 +388,8 @@ class Simulator {
     runLogName = logName;
     runLog = createWriter(applet.sketchPath(logDir + "/" + runLogName));
     runLog.println("t_ms,x_mm,y_mm,theta_rad,pwm_left,pwm_right,enc_left,enc_right,"
-      + "dn1,dn2,dn3,dn4,dn5,signal,true_x_mm,true_y_mm,true_theta_rad");
+      + "dn1,dn2,dn3,dn4,dn5,signal,true_x_mm,true_y_mm,true_theta_rad"
+      + (controller.replay != null ? ",driving,path_i,s_mm,off_mm,look_i,v_cmd,omega_deg_s" : ""));
   }
 
   void closeRunLog() {
@@ -394,7 +402,8 @@ class Simulator {
   void logTelemetry() {
     if (runLog == null || controller.telemetryLine == null) return;
     runLog.println(controller.telemetryLine + ","
-      + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.5f", robot.truth.x, robot.truth.y, robot.truth.theta));
+      + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.5f", robot.truth.x, robot.truth.y, robot.truth.theta)
+      + (controller.replay != null ? controller.replay.values : ""));
     runLog.flush();
   }
 
