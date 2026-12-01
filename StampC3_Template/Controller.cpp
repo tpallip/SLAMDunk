@@ -133,7 +133,15 @@ void Controller_c::update(Robot_c &robot, RobotWifiAP_c &server) {
   }
 
   // Ask the robot for latest information on surface reflectance sensors.
-  robot.getSurfaceSensors();
+  unsigned long surf_start_us = micros();
+  bool surf_ok = robot.getSurfaceSensors();
+  unsigned long surf_end_us = micros();
+  // "timing on": one row a cycle to see how old the 3pi+'s sensor data is.
+  // timestamp_us is the 3pi+'s own clock, read_us the StampC3's.
+  if (timing_rows) {
+    server.printf("#T,%lu,%lu,%lu,%lu,%d\n", now, surf_start_us + (surf_end_us - surf_start_us) / 2,
+                  surf_end_us - surf_start_us, (unsigned long)robot.surface.timestamp_us, surf_ok ? 1 : 0);
+  }
 
   // Ask the robot for the latest encoder information, and then use this
   // to update the odometry on board the StampC3 (see OdometryModel.h).
@@ -821,6 +829,14 @@ void Controller_c::handleCommand(Robot_c &robot, RobotWifiAP_c &server, const ch
     manual_source = source;
     last_manual_ms = now;
     robot.setMotorPWM(0, 0);
+  }
+  else if(strcmp(cmd, "timing on") == 0 || strcmp(cmd, "timing off") == 0) {
+    timing_rows = strcmp(cmd, "timing on") == 0;
+    if(timing_rows) {
+      reply(server, source, "#TH t_ms,read_us,read_dur_us,surface_ts_us,ok\n");
+    } else {
+      reply(server, source, "#TE\n");
+    }
   }
   else if(strcmp(cmd, "start") == 0) {
     if(usr_mode == AUTO) {

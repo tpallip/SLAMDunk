@@ -132,6 +132,7 @@ class Controller_c {
     unsigned long test_rows = 0;
     const char *robot_id = "unknown";
     unsigned long enc_us = 0;          // micros() at the last encoder read
+    bool timing_rows = false;          // "timing on": a #T row a cycle (off at boot)
     bool enc_ok = false;
     unsigned long last_enc_ok_ms = 0;  // time of the last good encoder read
     // With no good encoder read for this long, "vel" and "move" stop: the
