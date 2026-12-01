@@ -30,6 +30,15 @@ class Controller_c {
 
   WheelSpeedController_c leftSpeed, rightSpeed;
 
+  // Manual mode for a path replay: "cmd" commands from the replay, after
+  // their delay, through the twist controller as on the StampC3.
+  PathReplay_c replay = null;
+  TwistController_c twist = new TwistController_c();
+  ArrayList<float[]> commands = new ArrayList<float[]>();  // {due ms, stop, v, omega deg/s}
+  boolean manualVel = false;
+  long lastManualMs = 0;
+  float separationMm;
+
   // the robot's own pose estimate, from encoder counts only
   OdometryModel_c odometry;
 
@@ -64,6 +73,12 @@ class Controller_c {
     telemetry_timer = new TaskTimer_c(cfg.getInt("telemetry_interval_ms", 10));
     odometry = new OdometryModel_c(cfg.getFloat("left_wheel_radius_mm", 16.0),
       cfg.getFloat("right_wheel_radius_mm", 16.0), cfg.getFloat("wheel_separation_mm", 90.0));
+    separationMm = cfg.getFloat("wheel_separation_mm", 90.0);
+    twist.kp = cfg.getFloat("twist_kp", 4.0);
+    twist.maxErrorMm = cfg.getFloat("twist_max_error_mm", 20.0);
+    twist.maxSpeedMmS = cfg.getFloat("manual_max_speed_mm_s", 250);
+    // the replay sends "set accel_mm_s2 0" before it starts
+    twist.accelMmS2 = 0;
   }
 
   // The same settings Controller_c::applyConfig gives the robot's speed controllers.
@@ -121,11 +136,59 @@ class Controller_c {
     rightSpeed.measure(robot.getRightEncoderCount(), now, TWO_PI * odometry.rightRadiusMm / odometry.COUNTS_PER_REV);
 
     if (signal == 1) runLineFollower(robot, now);
+    else if (replay != null) runManual(robot, now);
 
     if (telemetry_timer.isReady(now)) {
       telemetry_timer.resetTimer(now);
       publishTelemetry(robot, now);
+      if (replay != null) replay.onTelemetry(this, now);
     }
+  }
+
+  void startReplay(PathReplay_c r, long now) {
+    replay = r;
+    commands.clear();
+    twist.stop();
+    manualVel = false;
+    lastManualMs = now;
+  }
+
+  void queueCommand(long dueMs, boolean stop, float v, float omegaDeg) {
+    commands.add(new float[] {dueMs, stop ? 1 : 0, v, omegaDeg});
+  }
+
+  // Manual mode, as the StampC3's MANUAL_CTRL branch with "cmd" and "stop".
+  void runManual(Robot_c robot, long now) {
+    float leftMmPerCount = TWO_PI * odometry.leftRadiusMm / odometry.COUNTS_PER_REV;
+    float rightMmPerCount = TWO_PI * odometry.rightRadiusMm / odometry.COUNTS_PER_REV;
+    while (commands.size() > 0 && commands.get(0)[0] <= now) {
+      float[] c = commands.remove(0);
+      if (c[1] == 1) {
+        // "stop": clearManual
+        twist.stop();
+        leftSpeed.reset();
+        rightSpeed.reset();
+        manualVel = false;
+      } else {
+        manualVel = true;
+        twist.set(constrain(c[2], -twist.maxSpeedMmS, twist.maxSpeedMmS), c[3], separationMm,
+          robot.getLeftEncoderCount(), robot.getRightEncoderCount(), leftMmPerCount, rightMmPerCount);
+      }
+    }
+    float dtS = (now - lastManualMs) / 1000.0;
+    float leftPwm = 0, rightPwm = 0;
+    if (twist.active) {
+      float[] t = twist.update(robot.getLeftEncoderCount(), robot.getRightEncoderCount(), dtS);
+      leftSpeed.setTarget(t[0]);
+      rightSpeed.setTarget(t[1]);
+    }
+    if (manualVel) {
+      leftSpeed.accelMmS2 = rightSpeed.accelMmS2 = 0;
+      leftPwm = leftSpeed.update(dtS);
+      rightPwm = rightSpeed.update(dtS);
+    }
+    lastManualMs = now;
+    robot.setMotorPWM(leftPwm, rightPwm);
   }
 
   void normaliseSurface(Robot_c robot) {

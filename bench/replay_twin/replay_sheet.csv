@@ -1,0 +1,13 @@
+order,recording,replay,speed_mm_s,out_name,time,battery_v,outcome,excluded,reason,notes
+1,a1_v170_kp55_ki300_run2,1,170,a1_v170_kp55_ki300_run2_replay1,,,,,,
+2,a1_v170_kp55_ki300_run1,1,170,a1_v170_kp55_ki300_run1_replay1,,,,,,
+3,a1_v120_kp55_ki300_run3,1,120,a1_v120_kp55_ki300_run3_replay1,,,,,,
+4,a1_v170_kp55_ki300_run1,2,170,a1_v170_kp55_ki300_run1_replay2,,,,,,
+5,a1_v120_kp55_ki300_run3,2,120,a1_v120_kp55_ki300_run3_replay2,,,,,,
+6,a1_v120_kp55_ki300_run1,1,120,a1_v120_kp55_ki300_run1_replay1,,,,,,
+7,a1_v120_kp55_ki300_run1,2,120,a1_v120_kp55_ki300_run1_replay2,,,,,,
+8,a1_v170_kp55_ki300_run2,2,170,a1_v170_kp55_ki300_run2_replay2,,,,,,
+9,a1_v170_kp55_ki300_run3,1,170,a1_v170_kp55_ki300_run3_replay1,,,,,,
+10,a1_v170_kp55_ki300_run3,2,170,a1_v170_kp55_ki300_run3_replay2,,,,,,
+11,a1_v120_kp55_ki300_run2,1,120,a1_v120_kp55_ki300_run2_replay1,,,,,,
+12,a1_v120_kp55_ki300_run2,2,120,a1_v120_kp55_ki300_run2_replay2,,,,,,
