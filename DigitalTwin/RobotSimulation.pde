@@ -1,109 +1,135 @@
 /**
- * @brief Top-level model of the robot, excluding the environment.
- * @details Coordinates independent motor, surface-sensor, and odometry
- * models. Its public methods deliberately mirror the subset of Robot_c used
- * by Controller_c, while the model components remain visible for revision.
+ * @brief The simulated robot body, motors, encoders and surface sensors.
+ * @details truth is where the robot really is. The controller never sees it;
+ * it gets encoder counts and sensor readings, like on the real robot.
  */
 class Robot_c {
-  /** @brief Radius used only to draw the robot body, in mm. */
   final float bodyRadiusMm = 50.0;
-  final float wheelRadiusMm;
-  final float wheelSeparationMm;
-  final float encoderCountsPerRevolution = 358.3;
+  final float COUNTS_PER_REV = 358.3;
+  // DN1 to DN5 from the wheel axle centre, mm forward and left
+  // (Pololu 3pi+ 32U4 drawing, item 4973)
+  final float[] SENSOR_X = {28.0, 40.0, 41.5, 40.0, 28.0};
+  final float[] SENSOR_Y = {30.0, 10.0, 0.0, -10.0, -30.0};
 
-  /** @brief Simulated clock, advanced explicitly in milliseconds. */
+  float leftRadiusMm, rightRadiusMm, separationMm;
   long simulationMillis = 0;
-  PImage surfaceImage;
+  SurfaceField_c surfaceField;
   final float surfaceOffsetX;
   final float surfaceOffsetY;
   RobotSurface_c surface = new RobotSurface_c();
-  MotorsModel_c motors = new MotorsModel_c();
-  OdometryModel_c odometry;
+  MotorsModel_c motors;
   SurfaceSensorModel_c[] sensors = new SurfaceSensorModel_c[5];
 
-  /**
-   * @param wheelRadiusMmIn Wheel radius used by the odometry model, in mm.
-   * @param wheelSeparationMmIn Distance between wheels, in mm.
-   * @param surfaceIn Environment image sampled by the five surface sensors.
-   * @param surfaceOffsetXIn Surface-image x offset in world millimetres.
-   * @param surfaceOffsetYIn Surface-image y offset in world millimetres.
-   */
-  Robot_c(float wheelRadiusMmIn, float wheelSeparationMmIn,
-    PImage surfaceIn, float surfaceOffsetXIn, float surfaceOffsetYIn) {
-    wheelRadiusMm = wheelRadiusMmIn;
-    wheelSeparationMm = wheelSeparationMmIn;
-    surfaceImage = surfaceIn;
+  RobotPose_c truth = new RobotPose_c();
+  float leftCounts = 0, rightCounts = 0;  // the encoders report the whole part
+  // diagnostic switch (sensor_delay_ms, default 0): the sensors read where
+  // the robot was this long ago
+  float sensorDelayMs = 0;
+  java.util.ArrayDeque<float[]> pastPoses = new java.util.ArrayDeque<float[]>();
+
+  // mapLineWidthMm: the line's width on this map, for the sensors' spot model
+  Robot_c(JSONObject cfg, PImage surfaceIn, float surfaceOffsetXIn, float surfaceOffsetYIn,
+    float mapLineWidthMm) {
+    leftRadiusMm = cfg.getFloat("left_wheel_radius_mm", 16.0);
+    rightRadiusMm = cfg.getFloat("right_wheel_radius_mm", 16.0);
+    separationMm = cfg.getFloat("wheel_separation_mm", 90.0);
+    surfaceField = new SurfaceField_c(surfaceIn);
     surfaceOffsetX = surfaceOffsetXIn;
     surfaceOffsetY = surfaceOffsetYIn;
-    odometry = new OdometryModel_c(wheelRadiusMm, encoderCountsPerRevolution);
-    sensors[0] = new SurfaceSensorModel_c("DN1", 45, 45);
-    sensors[1] = new SurfaceSensorModel_c("DN2", 45, 14);
-    sensors[2] = new SurfaceSensorModel_c("DN3", 45, 0);
-    sensors[3] = new SurfaceSensorModel_c("DN4", 45, -14);
-    sensors[4] = new SurfaceSensorModel_c("DN5", 45, -45);
-    odometry.reset(0.0,0.0, -PI/2.0, 0.0, 0.0);
+    motors = new MotorsModel_c(cfg);
+    sensorDelayMs = cfg.getFloat("sensor_delay_ms", 0);
+    // measured sensor levels, the same ones the robot normalises with, and
+    // each sensor's measured spot (no _surface section, or sensor_spot=0 in a
+    // batch run: point sensors, the original model)
+    boolean spots = cfg.hasKey("_surface") && cfg.getFloat("sensor_spot", 1) > 0;
+    JSONObject spot = spots ? cfg.getJSONObject("_surface") : null;
+    float shift = spot != null ? (mapLineWidthMm - spot.getFloat("line_width_mm", mapLineWidthMm)) / 2 : 0;
+    for (int i = 0; i < 5; i++) {
+      String dn = "dn" + (i + 1);
+      float sigma = spot != null ? spot.getFloat(dn + "_sigma_mm", 0) : 0;
+      // a batch run can set one sensor's spot (dn1_sigma_mm=2.75)
+      if (spot != null && cfg.hasKey(dn + "_sigma_mm")) sigma = cfg.getFloat(dn + "_sigma_mm");
+      // diagnostic switch: true_dn<i>_white/_black are what the sensor really
+      // reads, while the controller still normalises with dn<i>_white/_black
+      float white = cfg.getFloat("true_" + dn + "_white", cfg.getFloat(dn + "_white", 400));
+      float black = cfg.getFloat("true_" + dn + "_black", cfg.getFloat(dn + "_black", 2000));
+      sensors[i] = new SurfaceSensorModel_c(dn.toUpperCase(), SENSOR_X[i], SENSOR_Y[i],
+        white, black, sigma, shift);
+      sensors[i].cap = cfg.getFloat("sensor_cap", 0);
+      sensors[i].noise = cfg.getFloat("sensor_noise", 15);
+    }
+    resetForRun(0, 0, -PI / 2);
   }
 
-  /** @return Current simulated time in milliseconds. */
   long getMillis() { return simulationMillis; }
-  /** @brief Advances the simulated clock.
-   * @param dtMs Positive elapsed model time in milliseconds.
-   */
   void advanceTime(int dtMs) { simulationMillis += dtMs; }
 
-  /** @brief Samples all five ideal surface sensors into surface.reading. */
   void getSurfaceSensors() {
-    RobotPose_c pose = odometry.pose;
+    float x = truth.x, y = truth.y, th = truth.theta;
+    if (sensorDelayMs > 0) {
+      // the pose sensorDelayMs ago, in a straight line between the two
+      // stored poses either side of it (they are 10 ms apart)
+      float target = simulationMillis - sensorDelayMs;
+      float[] newer = {simulationMillis, truth.x, truth.y, truth.theta};
+      for (float[] p : pastPoses) {
+        if (p[0] <= target) {
+          float f = newer[0] > p[0] ? (target - p[0]) / (newer[0] - p[0]) : 0;
+          x = lerp(p[1], newer[1], f);
+          y = lerp(p[2], newer[2], f);
+          th = lerp(p[3], newer[3], f);
+          break;
+        }
+        newer = p;
+        x = p[1]; y = p[2]; th = p[3];   // not far enough back yet: the oldest so far
+      }
+    }
     for (int i = 0; i < sensors.length; i++) {
-      surface.reading[i] = sensors[i].sample(surfaceImage, surfaceOffsetX,
-        surfaceOffsetY, pose.x, pose.y, pose.theta);
+      surface.reading[i] = sensors[i].sample(surfaceField, surfaceOffsetX, surfaceOffsetY, x, y, th);
     }
   }
 
-  /** @brief Compatibility method; encoder values update during physics steps. */
-  void getEncoders() { }
-  /** @brief Compatibility method; pose values update during physics steps. */
-  void getPose() { }
+  int getLeftEncoderCount() { return floor(leftCounts); }
+  int getRightEncoderCount() { return floor(rightCounts); }
 
-  /** @brief Stores requested left and right motor PWM values.
-   * @param leftPwm Requested left PWM, nominally -200 to +200.
-   * @param rightPwm Requested right PWM, nominally -200 to +200.
-   */
   void setMotorPWM(float leftPwm, float rightPwm) {
     motors.setPWM(leftPwm, rightPwm);
   }
 
-  /** @brief Resets pose and encoder state for a controlled run.
-   * @param x Initial x position in mm.
-   * @param y Initial y position in mm.
-   * @param theta Initial heading in radians.
-   * @param leftEncoder Initial left encoder count.
-   * @param rightEncoder Initial right encoder count.
-   */
-  void resetForRun(float x, float y, float theta, float leftEncoder,
-    float rightEncoder) {
-    odometry.reset(x, y, theta, leftEncoder, rightEncoder);
-    setMotorPWM(0, 0);
+  // Put the robot down at a pose, stopped. The encoders keep their counts.
+  void resetForRun(float x, float y, float theta) {
+    truth.set(x, y, theta);
+    motors.reset();
+    pastPoses.clear();
   }
 
-  /** @brief Advances motor response and differential-drive odometry.
-   * @param dtMs Fixed simulation step in milliseconds.
-   */
   void updatePhysics(int dtMs) {
-    motors.update();
-    float leftDistance = motors.left.speedMmPerMs * dtMs;
-    float rightDistance = motors.right.speedMmPerMs * dtMs;
-    odometry.update(leftDistance, rightDistance, wheelSeparationMm);
+    motors.update(dtMs);
+    float left = motors.left.speedMmS * dtMs / 1000.0;
+    float right = motors.right.speedMmS * dtMs / 1000.0;
+    leftCounts += left / (TWO_PI * leftRadiusMm) * COUNTS_PER_REV;
+    rightCounts += right / (TWO_PI * rightRadiusMm) * COUNTS_PER_REV;
+
+    float distance = (left + right) / 2.0;
+    truth.x += distance * cos(truth.theta);
+    truth.y += distance * sin(truth.theta);
+    truth.theta += (right - left) / separationMm;
+    if (sensorDelayMs > 0) {
+      // this step moves the robot to where it is dtMs later
+      pastPoses.addFirst(new float[] {simulationMillis + dtMs, truth.x, truth.y, truth.theta});
+      while (pastPoses.size() > sensorDelayMs / max(dtMs, 1) + 3) pastPoses.removeLast();
+    }
   }
 
-  /** @return The current five-channel ideal surface-sensor readings. */
-  float[] sensorReadings() { return surface.reading; }
+  float[] sensorReadings() {
+    float[] r = new float[5];
+    for (int i = 0; i < 5; i++) r[i] = surface.reading[i];
+    return r;
+  }
 
   void draw() {
-    RobotPose_c pose = odometry.pose;
     pushMatrix();
-    translate(pose.x, pose.y);
-    rotate(pose.theta);
+    translate(truth.x, truth.y);
+    rotate(truth.theta);
     fill(190, 205, 220);
     stroke(40);
     strokeWeight(2);

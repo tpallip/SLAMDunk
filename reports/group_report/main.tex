@@ -1,0 +1,388 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{lmodern}
+\usepackage{cw2026-paper}
+
+\newcommand{\PaperTitle}{Motor dead time and sensor blur: closing the sim-to-real gap of a
+path-reproducing line follower}
+
+% Student numbers only, no names. Check 26060279: the template asks for seven digits.
+\newcommand{\StudentNumbers}{2935009\quad 26060279\quad 2751176\quad 2847072}
+
+\begin{document}
+\PaperTitleBlock
+
+% DRAFT. Numbers come from make_figures.py, tools/compare_runs.py
+% and the files in data/; see Evidence and sources. Check the page count after
+% every edit.
+\begin{multicols*}{2}
+\raggedcolumns
+
+\section{Introduction}
+Path reproduction, or teach-and-repeat, is a common way to put a mobile
+robot on a fixed route: the robot is taken along the route once while it
+records its path, and then repeats it on its own \cite{furgale2010}. In our
+version a Pololu 3pi+ with a StampC3 controller is taught by following a
+printed line while it records its odometry, and repeats the recording with
+pure pursuit \cite{coulter1992}, ignoring the line. In 12 replays of our
+recordings, repeating changed the path error by $-$0.8 to +0.6\,mm on
+average, so the quality of the reproduced path is set by the line following. That is the behaviour
+studied here, on two courses (Fig.~\ref{fig:setup}). The
+\textbf{rectangle} (A3, 19\,mm line) has four sharp corners where the robot
+loses the line and spins to find it, which tests how fast it reacts. The \textbf{path
+course} (A1, 18.5\,mm line) runs from a start pad to an end pad, with two
+direction changes, the second straight into a 90\,mm-radius U-turn.
+
+\PaperFigure[29mm]{figures/course.pdf}{}{}
+  {The two courses at the same scale. Red cross: axle at the start; blue
+   arrow: start heading. (a) Rectangle, run anticlockwise. (b) Path course;
+   the pads are arcs at the sensors' distance from the axle, so all five
+   sensors read black on them. 1, 2: the direction changes. Path distances in
+   the results are measured along the robot's path from the start pad.}
+  {fig:setup}
+
+The Digital Twin is a Processing simulation that runs the robot's own
+controller on models of its body, motors and sensors over a 1\,px/mm image
+of each course. It would let us try a route and its settings before using
+the robot, but only if it estimates the path error the robot will really
+make. \emph{Does the twin give an accurate
+estimate of how the robot performs under the same conditions, and how big
+is the sim-to-real gap?} Our approach had four stages: (1) characterise the robot as best as we can, (2) turn the course's ideal twin into a realistic one with those measurements and match it to the robot at a modest speed,
+(3) raise the speed until the robot could not be improved further, and
+(4) match the twin's model to the robot's imperfect one. We expected the twin to
+look accurate at low speed and to drift away from the robot as the speed
+went up, due to physical differences from the real robot.
+
+\section{Implementation}
+Fig.~\ref{fig:implementation} shows the distributed system. All settings live in one
+file, \texttt{robot.json}, which the logger node sends to the robot and the twin
+reads, so both always use the same parameters.
+
+\PaperFigure[46mm]{figures/architecture.pdf}{}{}
+  {System architecture. Blue: the real robot; orange: the twin; grey: laptop
+   tools. The follower's states run left to right; a search spin starts
+   when the middle sensor loses the line.}
+  {fig:implementation}
+
+\textbf{Follower.} Every 10\,ms each reading is normalised from 0 (white)
+to 1 (black) with that sensor's own levels. The line is found while DN3
+reads at least 0.3; otherwise the robot spins at PWM $\pm$35 towards where
+it was last seen. Following, the turn is $\omega = k_p e + I$ with $e$ =
+DN2 $-$ DN4 and $I$ growing at $k_i e$ per second; wheel speeds $v \mp
+\omega$ go to a PI speed loop with feedforward on
+each wheel. At the start, speed ramps up over 600\,ms on an S-curve and the robot stops when
+all five sensors read black on the end pad.
+
+\textbf{Twin.} The \emph{ideal} twin is the course template; the
+\emph{realistic} twin adds every change we made to match the robot
+(Table~\ref{tab:twins}): the robot's controller and stage-1 measurements in
+stage 2, sensor spots and motor dead time in stage 4. Before stage 4 we
+call it the \emph{stage-2 twin}.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{The two twin versions, and the stage each change came in.}
+\label{tab:twins}
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}p{11mm}>{\raggedright\arraybackslash}p{23mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Ideal (template)} & \textbf{Realistic (ours)} \\
+\midrule
+Control & own follower, raw threshold 1400 & the robot's, line for line (stage 2) \\
+Motors & 1.25\,mm/s per PWM, instant, both wheels equal & measured speed line per wheel, stall below run-min (stage 2); 50\,ms dead time and 66\,ms lag (stage 4) \\
+Sensors & points on a 45\,mm arc, 400/2000 counts & drawing positions, measured levels, noise (stage 2); measured spots (stage 4) \\
+Odom. & nominal & measured radii and separation (stage 2) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\section{Experimental method}
+Table~\ref{tab:stages} lists the four stages and what we measured in each.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{The four stages of the investigation.}
+\label{tab:stages}
+\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{13mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & \textbf{Stage} & \textbf{What we did and measured} \\
+\midrule
+1 & Fix the robot & Measure sensors, motors, encoders and odometry
+(Table~\ref{tab:stage1}); per-sensor scaling, a PI speed loop per wheel,
+80\,ms speed windows, calibrated wheel geometry. \\
+\addlinespace[2pt]
+2 & Baseline & Logic checked by replay; robot vs stage-2 twin on both
+courses at the baseline speed. \\
+\addlinespace[2pt]
+3 & Raise speed & Path course at 120--170\,mm/s, then gain and $k_i$ at
+170\,mm/s, until the robot stopped improving. \\
+\addlinespace[2pt]
+4 & Realistic twin & Stage-1 sensor spots and motor dead time added; all
+comparisons repeated. \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Stage 1: what we measured on the robot, and how.}
+\label{tab:stage1}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{12mm}>{\raggedright\arraybackslash}p{27mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Quantity} & \textbf{Result} & \textbf{How it was measured} \\
+\midrule
+Sensor levels & white 459--836, black 2034--2942 counts; noise 14--22 counts sd & 3 spins over the A1 line (5th/99th percentile); robot still on white and black \\
+Sensor spot & $\sigma$ = 1.7--3.4\,mm; 18.5\,mm line reads 15\,mm wide & edge profile fitted per sensor in the same spins \\
+Motor start & PWM 29--33 steps & PWM stepped from rest; level where half the trials moved \\
+Speed vs PWM & linear up to PWM 100; left 3.54, right 3.81\,mm/s per PWM & steady speed in the step runs below, per wheel \\
+Motor response & dead time 50 [48--52]\,ms moving, 94\,ms from rest; lag time constant 66 [64--68]\,ms & 20 open-loop PWM step runs on the A1 print, 2040 wheel steps; median and 95\,\% CI \\
+Speed loop & PI ($k_p$ 0.3, $k_i$ 3) holds 30--80\,mm/s within 1\,\% & 3--6 floor runs per setting \\
+Encoders & 358.3 counts/rev; speed over 10\,ms has 11--21\,\% sd & 10 hand turns per wheel; steady PWM with wheels clear \\
+Geometry & wheel radius 16.26\,mm, separation 84.43\,mm & 250\,mm drives and 10 spins, end pose read off a mm grid \\
+Odometry & 1--5\,mm and 1--2$^\circ$ drift per lap & rectangle laps without the line, end pose marked by hand \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\textbf{Variables.} \emph{Independent} (\texttt{robot.json}): course;
+\texttt{line\_speed\_mm\_s} 120--170\,mm/s in steps of 10 (rectangle: raw
+PWM, \texttt{base\_pwm} 45); \texttt{line\_gain\_mm\_s} ($k_p$) 55, or
+40, 80, 110 at 170\,mm/s; \texttt{line\_ki\_mm\_s} ($k_i$) 300, or 0, 150,
+450 at 170\,mm/s, 0 on the rectangle; twin only: \texttt{sensor\_spot},
+\texttt{motor\_dead\_time\_ms} and \texttt{motor\_lag\_ms}.
+\emph{Dependent}: line offset, line losses, search time, run time, replay
+path error. \emph{Controlled}: \texttt{line\_level} 0.3,
+\texttt{line\_min\_mm\_s} 40, spin PWM $\pm$35, speed loop gains, 600\,ms
+start ramp (path course), the Table~\ref{tab:stage1} levels and geometry,
+course image, start placement.
+
+\textbf{Metrics.} The line offset $e$ (mm, + = line to the robot's
+left) is fitted every 10\,ms to all five normalised readings, using each
+sensor's measured spot width (\texttt{tools/line\_position.py}). On the
+realistic twin it agrees with the true pose to 0.7--1.5\,mm rms (36 runs).
+The stage-2 twin's point sensors read only 0 or 1, so for it we use the
+true pose.
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \textbf{Path error}: rms of $e$ over a run (mm).
+\item \textbf{Robot--twin gap}: rms difference (mm) and Pearson $r$ of the
+  mean $e$ per 50\,mm of path, robot vs twin.
+\item \textbf{Line losses}: search spins (PWM $\pm$35) per run.
+\item \textbf{Replay path error}: rms of $e$ in a pure pursuit replay, the
+  end measure for path reproduction (twins: true pose, from the
+  recording's start).
+\item \textbf{Search time}: time to find the line per corner (ms,
+  rectangle), with lap time. A run succeeds if it reaches the end pad.
+\end{itemize}
+$e$ is measured at the sensors, about 40\,mm ahead of the axle, so it mixes
+sideways position and heading error.
+
+\textbf{Procedure.} Robot runs start from rest on the start mark and log
+pose, PWMs, encoder counts and raw sensors every 10\,ms. The rectangle
+(4 runs, first 30\,s) is development runs. For the path
+course we re-measured the Table~\ref{tab:stage1} values on the A1 print,
+froze config and twin (commit 1a0cb1e), and had both twins predict all 12
+settings (3 runs each) before the robot ran them 3 times each in a shuffled
+order (one unplanned extra run at $k_p$ 40: 37 in all; none excluded). Last, both
+twins replayed the 120 and 170\,mm/s recordings (commands 10\,ms late;
+commit fbd1328) before the robot replayed each twice.
+
+\section{Results}
+
+
+\textbf{Stage 2: robot vs stage-2 twin at the baseline speed.} On the
+rectangle (raw PWM, \texttt{base\_pwm} 45) both search once per corner and
+lap in about 10\,s (Table~\ref{tab:rect}), so the stage-2 twin looks
+accurate. On the path course (120\,mm/s, $k_p$ 55, $k_i$ 300) the twin
+reproduces the shape of the robot's offset
+($r$ = 0.70, Fig.~\ref{fig:result-one}) but not its size: it stays within
+0.75\,mm rms of the line, the robot 5.6--6.0\,mm. The robot lost the line
+5 times in each run, first at 404\,mm; the twin never did.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Rectangle, first 30\,s: median of 4 robot runs,
+5 runs per twin.}
+\label{tab:rect}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X ccc@{}}
+\toprule
+ & \textbf{Robot} & \textbf{Stage-2 twin} & \textbf{Realistic} \\
+\midrule
+Searches per lap & 3.99 & 4.14 & 3.94 \\
+Search per corner (ms) & 680 & 500 & 620 \\
+Time searching (\%) & 27 & 20 & 23 \\
+Following speed (mm/s) & 125 & 111 & 111 \\
+Lap time (s) & 9.97 & 10.35 & 10.75 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\PaperFigure[31mm]{figures/offset_120.pdf}{}{}
+  {Line offset (mean over each 50\,mm; + = line to the robot's left) on the path course at 120\,mm/s,
+   $k_p$ 55, $k_i$ 300. Blue: 3 robot runs. Grey: stage-2 twin, 3 runs
+   (true pose). Orange: realistic twin, 3 runs (line: mean, band: range).
+   Both twins were predicted before the robot ran. Dotted: where all three
+   robot runs first lost the line.}
+  {fig:result-one}
+
+\textbf{Stage 3: raising the speed.} From 120 to 170\,mm/s the robot's
+losses stayed at 3--6 a run up to 150\,mm/s and reached 9 at
+160--170 (path error 5.8 to 7.7\,mm), 61\,\% of them between 250 and
+700\,mm (S-bend and U-turn). The stage-2 twin never lost the line at any speed or
+gain (Fig.~\ref{fig:result-two}a). On the robot, losses rose from 9 at
+$k_p$ 55 to 14 at 110, a motor at PWM 100 for 23\,\% of the run; at
+$k_p$ 40, 2 of 4 runs lost the line for good. In $k_i$ the robot did best
+at 150 (Fig.~\ref{fig:result-two}b); the stage-2 twin predicted 51 losses
+at $k_i$ 0 and none from 300. In 2 of 3 runs at $k_p$ 55 the first loss
+(272--275\,mm) came as the integral still held about +60\,mm/s of left
+turn from the first curve when the line turned right. We could not improve the robot further in the time we had: a
+faster unwind of the integral and a derivative term were left untried on
+it.
+
+\PaperFigure[27mm]{figures/losses_170.pdf}{}{}
+  {Line losses per run at 170\,mm/s against (a) the gain at $k_i$ 300 and
+   (b) $k_i$ at $k_p$ 55. Dots: runs; bars: means; $n$ under each group.
+   Both twins were predicted before the robot ran.}
+  {fig:result-two}
+
+\textbf{Stage 4: the realistic twin.} We added two measurements from stage-1,
+nothing fitted to the course runs. \emph{Sensor spots}: each twin sensor
+now reads the share of a Gaussian spot that falls on the line, with spot
+widths $\sigma$ = 2.60, 3.20, 3.44, 3.17 and 1.74\,mm for DN1--DN5 (fitted
+from spins over the line, Table~\ref{tab:stage1}). The twin works out each map pixel's distance $d$
+to the nearest line edge once, and a sensor reads
+$\Phi((d - s)/\sigma_i)$, where the shift $s$ = 1.75\,mm (2.0\,mm on the
+rectangle's 19\,mm line) narrows each map's printed line (18.5 and
+19.0\,mm, measured on the map images) to the 15\,mm the robot's sensors see.
+\emph{Motor dead time}: each wheel now reacts to a PWM change 50\,ms late,
+the median measured while moving (the 94\,ms from rest is not modelled).
+It then changes speed with a 66\,ms lag, the median time constant of the
+same steps (Table~\ref{tab:stage1}). With both, the twin got the effect
+of gain above $k_p$ 55 right (Fig.~\ref{fig:result-two}): losses rose
+from 3 a run to 11 at 110 (PWM 100 for 30\,\%), but
+missed the robot's failures at $k_p$ 40. In $k_i$ it predicted the fewest
+losses at 150, as on the robot. On the rectangle its search per corner rose from 500 to
+620\,ms (robot 680). At 120\,mm/s on the path course it matched the
+robot's mean offset to 0.7\,mm rms over the first 400\,mm (stage-2 twin:
+1.3; robot run to run: 0.5), and its path error was the closer in all 12
+settings.
+
+\textbf{Path reproduction} (Table~\ref{tab:replay}). Replays matched
+their recordings; two of one recording differed by up to 4\,mm, unseen
+by odometry (likely hand placement). Both twins tracked as the robot did
+but predicted 1.9 (realistic) and 2.9\,mm (stage-2) less path error;
+without placement, +0.6 and $-$0.9\,mm.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Path error of replays, rms (mm), 3 recordings per speed,
+2 robot replays each (range); pairs: 120 / 170\,mm/s. Tracking: odometry to
+the recording. Placement-free: odometry path fitted onto the course.}
+\label{tab:replay}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X cccc@{}}
+\toprule
+ & \textbf{Record.} & \textbf{Replay} & \textbf{Realistic} & \textbf{Stage-2} \\
+\midrule
+120\,mm/s & 5.8 & 6.4 (4.3--8.5) & 3.7 & 3.4 \\
+170\,mm/s & 7.7 & 6.8 (5.7--10.2) & 5.8 & 4.0 \\
+Tracking & -- & 2.2 / 2.6 & 2.2 / 2.6 & 2.3 / 2.6 \\
+Placement-free & 4.4 / 6.7 & 2.8 / 4.7 & 3.0 / 5.7 & 2.6 / 3.2 \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\section{Discussion and conclusion}
+\subsection*{Interpretation}
+
+With identical logic, every gap (Table~\ref{tab:gaps}) lies in the
+models or the environment; the stage-2 twin looked accurate only on the
+rectangle.
+
+The realistic twin is still steadier than the robot: fewer losses in all
+12 settings (3.3 vs 9.0 a run), and a lower path error than every robot
+run in 11. After the robot runs we measured two sensing effects. On the
+course the sensors read darker than the bench black (DN3 2510 vs 2034;
+DN2, DN4 at the 2942 cap), so readings clip, and timing firmware showed
+each reading is about 4--7\,ms old. With both, the twin's mean path-error
+error fell from 2.7 to 1.2\,mm, but it lost the line 6.4 times a run
+(robot 9.0). A 15--20\,ms delay fitted the speed tests better, but failed
+on the gain tests and is longer than measured.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Sim-to-real gaps found (none in the controller logic).}
+\label{tab:gaps}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{15mm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Gap} & \textbf{Evidence} \\
+\midrule
+Motor dynamics & without dead time and lag: no losses at 170\,mm/s, gain has no effect; search 500 vs 680\,ms \\
+Sensor spot & points read only 0 or 1 (robot: in between 73--87\,\%); spots alone make the twin steadier \\
+Motor speed & raw PWM 125 vs 111\,mm/s; removed by the speed loop \\
+Course levels, delay & darker readings clip; 4--7\,ms old: path error gap 2.7 to 1.2\,mm, losses 3.3 to 6.4 (robot 9.0) \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+
+\subsection*{Limitations and next experiment}
+\emph{Robot runs.} 3 runs per setting in one session, placed by hand; at
+$k_p$ 40 the runs split into 8--9 and 31--33 losses.
+
+\emph{Physical models.} One dead time and lag for both wheels (lag left
+86, right 62\,ms); Gaussian spots, no slip; 10\,ms time steps.
+
+\emph{Scope and metric.} One robot, two courses. The offset mixes position
+and heading error; on replays it includes hand placement. Encoder timing
+was not measured.
+
+\emph{Next experiment.} Freeze the twin with the measured sensing and
+predict new settings.
+
+\subsection*{Conclusion}
+The twin's logic matched the robot's exactly, so the sim-to-real gap lay in
+its physical models. Raising the speed showed that \textbf{motor dead
+time and lag} drive the gap, while \textbf{sensor spots} make the readings
+realistic. Adding these, with bench values and nothing fitted, made the
+twin match the robot
+before it ran: its mean offset profile within 0.7\,mm rms of the robot's
+over the first 400\,mm at 120\,mm/s, and the rise in line losses with gain
+above $k_p$ 55 at 170\,mm/s that the stage-2 twin did not show at all. It
+still loses the line a third as often as the robot. Repeating a path added
+nothing to it, so reproduction error lies in teaching and hand placement.
+Measured afterwards, darker course readings and a 4--7\,ms sensor delay
+more than halve the path-error gap; 30\,\% of the losses stay unexplained.
+
+\section*{Evidence and sources}
+{\footnotesize\raggedright
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\item \textbf{Steps:} \url{reports/group_report/REPRODUCE.md}.
+  \textbf{Data} (\url{reports/group_report/data/}): \url{robot/},
+  \url{twin/} (true pose); test runs \texttt{a1\_*} (\texttt{ideal} =
+  stage-2); \url{MANIFEST.csv} maps each file to its log.
+\item \textbf{Design, predictions:} \url{bench/a1_experiment/};
+  calibration \url{bench/} (\url{a1_print/}).
+\item \textbf{Figures 3--4, numbers:} \url{reports/group_report/make_figures.py};
+  \textbf{Table~\ref{tab:replay}:} \url{bench/replay_twin/}; \textbf{sensing:}
+  \url{bench/sensor_timing/};
+  \textbf{Table~\ref{tab:rect}:} \url{tools/compare_runs.py}.
+  \textbf{Code:} \url{StampC3_Template/}, \url{DigitalTwin/},
+  \url{tools/twin_replay}.
+\end{itemize}
+\par}
+
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\footnotesize
+\bibitem{furgale2010} P. Furgale and T. D. Barfoot, ``Visual teach and
+  repeat for long-range rover autonomy,'' \emph{Journal of Field Robotics},
+  27(5), pp.\ 534--560, 2010.
+\bibitem{coulter1992} R. C. Coulter, ``Implementation of the pure pursuit
+  path tracking algorithm,'' CMU-RI-TR-92-01, Carnegie Mellon, 1992.
+\end{thebibliography}
+\end{multicols*}
+\end{document}

@@ -11,18 +11,40 @@ class Simulator {
   // Mirrors the physical robot's 10 ms update interval.
   final int simulationUpdateIntervalMs = 10;
   final int maximumCatchUpSteps = 10;
-  /** @brief Default StampC3 access-point address for live comparison. */
-  final String tcpHost = "192.168.4.1";
-  final int tcpPort = 80;
+  /**
+   * @brief Where live-comparison telemetry comes from.
+   * @details true: the logger's hub (tools/logger.py, 127.0.0.1:9200), so the
+   * logger and the twin run together. false: straight to the StampC3's access
+   * point (192.168.4.1:80), which takes one client, so not with the logger.
+   */
+  final boolean useLoggerHub = true;
+  final String tcpHost = useLoggerHub ? "127.0.0.1" : "192.168.4.1";
+  final int tcpPort = useLoggerHub ? 9200 : 80;
   final int tcpRetryPeriodMs = 2000;
+  /**
+   * @brief Map pose where the real robot is placed before a live run: on the
+   * left line, halfway down, facing down the page. Same as Robot_c's start.
+   * @details The robot's odometry starts at (0, 0, 0) wherever it is put down,
+   * so its x axis points the way it faces. Live poses are taken relative to
+   * the robot's pose at start and placed on the map from here; see toMap().
+   */
+  float homeX = 0.0;
+  float homeY = 0.0;
+  float homeTheta = -PI / 2.0;
+  // "a3": rectangle course (surface.png), "path": path reproduction course
+  String course = "a3";
+  // the line's width on the map, measured: surface.png 19.0, surface_path.png 18.5
+  float mapLineWidthMm = 19.0;
   final int tcpConnectTimeoutMs = 250;
   final float minimumZoom = 0.25;
   final float maximumZoom = 4.0;
   final int SANDBOX = 0, LIVE_COMPARISON = 1;
+  final String robotId = "lokum";
+  final String logDir = "../logs";
 
   /** @brief Surface-image centre in world coordinates, in mm. */
-  final float surfaceOffsetX;
-  final float surfaceOffsetY;
+  float surfaceOffsetX;
+  float surfaceOffsetY;
 
   PImage surfaceImage;
   // Cache only the currently visible part of the 1 px/mm map. This avoids
@@ -61,6 +83,11 @@ class Simulator {
   int simulationAccumulatorMs = 0;
   int lastTcpAttemptMs = -tcpRetryPeriodMs;
 
+  PrintWriter runLog = null;
+  String runLogName = "";
+  String replayFile = null;   // batch: replay this recorded run instead of following
+  JSONObject config;
+
   Client telemetryClient;
   TCPTelemetry_c tcpTelemetry = new TCPTelemetry_c();
   String tcpStatus = "TCP: not connected";
@@ -82,10 +109,9 @@ class Simulator {
     ellipseMode(RADIUS);
     strokeJoin(ROUND);
     surfaceImage = loadSurfaceImage();
-    robot = new Robot_c(16.0, 90.00, surfaceImage,
-      surfaceOffsetX, surfaceOffsetY);
-    controller = new Controller_c();
-    controller.setSignal(1); // Sandbox starts immediately.
+    // same settings file the logger sends to the robot
+    useConfig(loadConfig());
+    startRun(); // Sandbox starts immediately.
     lastSimulationUpdateMs = millis();
 
     motorGraph = new TimeSeriesGraph("Motor PWM", graphWindowMs, true);
@@ -104,14 +130,51 @@ class Simulator {
 
   }
 
+  // Swap the map and home pose. The path course (a4x6, 570 x 554 mm) has its
+  // start pad axle at (95, 100) mm on the sheet facing +x; the offset puts
+  // that at the world origin. Keeps the current config.
+  void useCourse(String name, JSONObject cfg) {
+    course = name;
+    if (name.equals("path")) {
+      surfaceImage = loadImage("surface_path.png");
+      mapLineWidthMm = 18.5;
+      surfaceOffsetX = surfaceImage.width / 2.0 - 95.0;
+      surfaceOffsetY = surfaceImage.height / 2.0 - 100.0;
+      homeX = 0.0;
+      homeY = 0.0;
+      homeTheta = 0.0;
+    } else {
+      surfaceImage = loadSurfaceImage();
+      mapLineWidthMm = 19.0;
+      surfaceOffsetX = SURFACE_OFFSET_X_MM;
+      surfaceOffsetY = SURFACE_OFFSET_Y_MM;
+      homeX = 0.0;
+      homeY = 0.0;
+      homeTheta = -PI / 2.0;
+    }
+    surfaceViewportCache = null;
+    useConfig(cfg);
+  }
+
+  JSONObject loadConfig() {
+    return applet.loadJSONObject(applet.sketchPath("../config/" + robotId + ".json"));
+  }
+
+  // new robot model and controller from these settings
+  void useConfig(JSONObject cfg) {
+    config = cfg;
+    robot = new Robot_c(cfg, surfaceImage, surfaceOffsetX, surfaceOffsetY, mapLineWidthMm);
+    controller = new Controller_c(cfg);
+  }
+
   /** @brief Updates TCP, advances fixed-step model time, and records graphs. */
   void update() {
     updateTcpConnection();
     updateRobotModel();
 
     if (trackRobot) {
-      viewCentreX = robot.odometry.pose.x;
-      viewCentreY = robot.odometry.pose.y;
+      viewCentreX = robot.truth.x;
+      viewCentreY = robot.truth.y;
     }
     recordTelemetry();
   }
@@ -133,12 +196,32 @@ class Simulator {
     int steps = 0;
     while (simulationAccumulatorMs >= simulationUpdateIntervalMs
       && steps < maximumCatchUpSteps) {
-      robot.advanceTime(simulationUpdateIntervalMs);
-      updateLiveClock();
-      controller.update(robot);
-      robot.updatePhysics(simulationUpdateIntervalMs);
+      step();
       simulationAccumulatorMs -= simulationUpdateIntervalMs;
       steps++;
+    }
+  }
+
+  // one 10 ms model step
+  void step() {
+    robot.advanceTime(simulationUpdateIntervalMs);
+    updateLiveClock();
+    controller.update(robot);
+    logTelemetry();
+    robot.updatePhysics(simulationUpdateIntervalMs);
+  }
+
+  // Runs from the home pose as fast as the computer allows, one log each.
+  // Run i seeds the sensor noise with i, so any run can be repeated exactly.
+  void runBatch(int runs, int seconds) {
+    String stamp = timestamp();
+    for (int i = 0; i < runs; i++) {
+      randomSeed(i);
+      String way = replayFile != null ? "replay" : course.equals("path") ? "path" : (homeTheta > 0 ? "cw" : "acw");
+      startRun("twin_" + stamp + "_" + way + "_seed" + i + ".csv");
+      for (int k = 0; k < seconds * 1000 / simulationUpdateIntervalMs; k++) step();
+      closeRunLog();
+      println("wrote " + runLogName);
     }
   }
 
@@ -224,7 +307,12 @@ class Simulator {
       - surfaceImage.width / 2.0;
     float worldY = surfaceOffsetY + surfaceImage.height / 2.0
       - (surfaceCacheY + surfaceCacheHeight / 2.0);
-    image(surfaceViewportCache, worldX, worldY);
+    // the view has world y up, the image has rows going down: flip it back
+    pushMatrix();
+    translate(worldX, worldY);
+    scale(1, -1);
+    image(surfaceViewportCache, 0, 0);
+    popMatrix();
   }
 
   void drawGhost() {
@@ -245,6 +333,12 @@ class Simulator {
     if (pressedKey == 'g' || pressedKey == 'G') showTelemetry = !showTelemetry;
     if (pressedKey == 't' || pressedKey == 'T') trackRobot = !trackRobot;
     if ((pressedKey == 'm' || pressedKey == 'M') && !liveRunning) toggleMode();
+    if ((pressedKey == 'r' || pressedKey == 'R') && simulatorMode == SANDBOX) startRun();
+    if ((pressedKey == 'c' || pressedKey == 'C') && !liveRunning) {
+      useCourse(course.equals("path") ? "a3" : "path", loadConfig());
+      closeRunLog();
+      if (simulatorMode == SANDBOX) startRun();
+    }
     if (pressedKey == '+' || pressedKey == '=') zoom = min(maximumZoom, zoom * 1.2);
     if (pressedKey == '-') zoom = max(minimumZoom, zoom / 1.2);
 
@@ -263,7 +357,54 @@ class Simulator {
   void toggleMode() {
     simulatorMode = simulatorMode == SANDBOX ? LIVE_COMPARISON : SANDBOX;
     resetLiveSession();
-    if (simulatorMode == SANDBOX) controller.setSignal(1);
+    closeRunLog();
+    if (simulatorMode == SANDBOX) startRun();
+  }
+
+  // like pressing the button with the robot on the home spot
+  void startRun() {
+    startRun("twin_" + timestamp() + ".csv");
+  }
+
+  void startRun(String logName) {
+    robot.resetForRun(homeX, homeY, homeTheta);
+    controller.reset();
+    controller.odometry.reset(homeX, homeY, homeTheta);
+    if (replayFile != null) {
+      controller.startReplay(new PathReplay_c(replayFile, config), robot.getMillis());
+    } else {
+      controller.setSignal(1);
+    }
+    openRunLog(logName);
+  }
+
+  String timestamp() {
+    return nf(year(), 4) + nf(month(), 2) + nf(day(), 2) + "_"
+      + nf(hour(), 2) + nf(minute(), 2) + nf(second(), 2);
+  }
+
+  void openRunLog(String logName) {
+    closeRunLog();
+    runLogName = logName;
+    runLog = createWriter(applet.sketchPath(logDir + "/" + runLogName));
+    runLog.println("t_ms,x_mm,y_mm,theta_rad,pwm_left,pwm_right,enc_left,enc_right,"
+      + "dn1,dn2,dn3,dn4,dn5,signal,true_x_mm,true_y_mm,true_theta_rad"
+      + (controller.replay != null ? ",driving,path_i,s_mm,off_mm,look_i,v_cmd,omega_deg_s" : ""));
+  }
+
+  void closeRunLog() {
+    if (runLog == null) return;
+    runLog.flush();
+    runLog.close();
+    runLog = null;
+  }
+
+  void logTelemetry() {
+    if (runLog == null || controller.telemetryLine == null) return;
+    runLog.println(controller.telemetryLine + ","
+      + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.5f", robot.truth.x, robot.truth.y, robot.truth.theta)
+      + (controller.replay != null ? controller.replay.values : ""));
+    runLog.flush();
   }
 
   void panBy(float deltaX, float deltaY) {
@@ -284,11 +425,14 @@ class Simulator {
     rect(margin - 6, margin - 6, contentWidth + 12, lineHeight * 4 + 12, 5);
     fill(30);
     textSize(max(12, 13 * uiScale()));
-    text("Robot pose: " + nf(robot.odometry.pose.x, 0, 1) + ", "
-      + nf(robot.odometry.pose.y, 0, 1) + ", " + nf(robot.odometry.pose.theta, 0, 2),
+    text("True pose: " + nf(robot.truth.x, 0, 1) + ", " + nf(robot.truth.y, 0, 1) + ", "
+      + nf(robot.truth.theta, 0, 2) + "   Odometry: " + nf(controller.odometry.pose.x, 0, 1) + ", "
+      + nf(controller.odometry.pose.y, 0, 1) + ", " + nf(controller.odometry.pose.theta, 0, 2)
+      + "   Log: " + (runLog == null ? "off" : runLogName),
       margin, margin + lineHeight, contentWidth, lineHeight);
     text("+/-: zoom   Arrows: pan   T: tracking "
-      + (trackRobot ? "on" : "off") + "   G: telemetry   M: mode",
+      + (trackRobot ? "on" : "off") + "   G: telemetry   M: mode   R: restart run"
+      + "   C: course (" + course + ")",
       margin, margin + lineHeight * 2, contentWidth, lineHeight);
     text(tcpStatus, margin, margin + lineHeight * 3, contentWidth, lineHeight);
     text(liveStatus(), margin, margin + lineHeight * 4, contentWidth, lineHeight);
@@ -313,15 +457,15 @@ class Simulator {
     motorGraph.addSample(now, new float[] {robot.motors.left.pwm, robot.motors.right.pwm,
         tcpTelemetry.pwmLeft, tcpTelemetry.pwmRight});
       sensorGraph.addSample(now, combine(simulatedSensors, tcpTelemetry.sensorReadings));
-      encoderGraph.addSample(now, new float[] {robot.odometry.encoders.left,
-        robot.odometry.encoders.right, tcpTelemetry.encoderLeft, tcpTelemetry.encoderRight});
+      encoderGraph.addSample(now, new float[] {robot.getLeftEncoderCount(),
+        robot.getRightEncoderCount(), tcpTelemetry.encoderLeft, tcpTelemetry.encoderRight});
     } else {
       motorGraph.addSample(now, new float[] {
         robot.motors.left.pwm, robot.motors.right.pwm
       });
       sensorGraph.addSample(now, simulatedSensors);
       encoderGraph.addSample(now, new float[] {
-        robot.odometry.encoders.left, robot.odometry.encoders.right
+        robot.getLeftEncoderCount(), robot.getRightEncoderCount()
       });
     }
   }
@@ -479,24 +623,40 @@ class Simulator {
     TCPTelemetry_c copy = sample.copy();
     if (simulatorMode != LIVE_COMPARISON) return;
 
-    if (liveRunning) tcpQueue.add(copy);
+    if (liveRunning) tcpQueue.add(toMap(copy));
 
     if (sample.signal == 0) {
       armedPose = sample.copy();
       liveArmed = true;
     }
     if (liveArmed && !liveRunning && previousTcpSignal == 0 && sample.signal == 1) {
-      controller.reset();
-      controller.setSignal(1);
-      robot.resetForRun(armedPose.x, armedPose.y, armedPose.theta,
-        armedPose.encoderLeft, armedPose.encoderRight);
+      startRun();
       liveStartTcpMs = sample.timestampMs;
       liveStartSimulationMs = robot.getMillis();
-      ghost = armedPose.copy();
+      ghost = toMap(armedPose);
       liveRunning = true;
       tcpQueue.clear();
     }
     previousTcpSignal = sample.signal;
+  }
+
+  /**
+   * @brief Puts a robot-reported pose on the map.
+   * @details Takes the pose relative to the robot's pose at start (armedPose),
+   * turns it by the difference between the home heading and the robot's
+   * heading at start, and adds the home pose. With the robot on the home mark,
+   * its odometry's "forward" (+x) becomes the home heading on the map.
+   * @return A copy with x, y and theta in map coordinates.
+   */
+  TCPTelemetry_c toMap(TCPTelemetry_c sample) {
+    TCPTelemetry_c result = sample.copy();
+    float dx = sample.x - armedPose.x;
+    float dy = sample.y - armedPose.y;
+    float turn = homeTheta - armedPose.theta;
+    result.x = homeX + dx * cos(turn) - dy * sin(turn);
+    result.y = homeY + dx * sin(turn) + dy * cos(turn);
+    result.theta = sample.theta + turn;
+    return result;
   }
 
   /** @brief Clears buffered TCP state and disarms the live-comparison run. */

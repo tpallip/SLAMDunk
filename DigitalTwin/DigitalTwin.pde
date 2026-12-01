@@ -31,7 +31,43 @@ void setup() {
   //surface.setLocation(0, 0);
   surface.setTitle("CW2026 Digital Twin");
   simulator = new Simulator(this, SURFACE_OFFSET_X_MM, SURFACE_OFFSET_Y_MM);
-  
+
+  // Batch runs with no window updates, then quit:
+  // Processing cli --sketch=<path>/DigitalTwin --run batch <runs> <seconds> [cw|path] [key=value ...]
+  // cw starts facing the other way round the course (clockwise).
+  // path runs on the path reproduction course from its start pad.
+  // key=value overrides a lokum.json setting for these runs only.
+  // replay=<csv> replays a recorded robot run instead of following the line.
+  if (args != null && args.length >= 3 && args[0].equals("batch")) {
+    JSONObject cfg = simulator.loadConfig();
+    boolean cw = false;
+    String course = "a3";
+    for (int i = 3; i < args.length; i++) {
+      if (args[i].equals("cw")) {
+        cw = true;
+      } else if (args[i].equals("path")) {
+        course = "path";
+      } else if (args[i].startsWith("replay=")) {
+        // replay=<logger CSV>: replay that recorded run with pure pursuit
+        simulator.replayFile = args[i].substring(7);
+      } else if (args[i].contains("=")) {
+        String[] kv = split(args[i], '=');
+        cfg.setFloat(kv[0], float(kv[1]));
+        println("override " + kv[0] + " = " + kv[1]);
+      }
+    }
+    simulator.useCourse(course, cfg);
+    if (cw && course.equals("a3")) simulator.homeTheta += PI;
+    // start_x_mm, start_y_mm, start_theta_deg move the start off the course's mark
+    simulator.homeX += cfg.getFloat("start_x_mm", 0);
+    simulator.homeY += cfg.getFloat("start_y_mm", 0);
+    simulator.homeTheta += radians(cfg.getFloat("start_theta_deg", 0));
+    // drop the empty sandbox log the constructor started
+    simulator.closeRunLog();
+    new java.io.File(sketchPath(simulator.logDir + "/" + simulator.runLogName)).delete();
+    simulator.runBatch(int(args[1]), int(args[2]));
+    exit();
+  }
 }
 
 /** @brief Advances the application state and renders one frame. */
