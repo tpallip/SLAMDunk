@@ -19,8 +19,11 @@ class MotorsModel_c {
     boolean stall = cfg.getFloat("motor_stall", 1) > 0;
     left = new MotorModel_c(cfg.getFloat("left_ff_offset_pwm", 0), cfg.getFloat("left_ff_mm_s_per_pwm", 1.25),
       stall ? cfg.getFloat("left_run_min_pwm", 0) : 0, deadMs, lagMs);
+    // diagnostic switch: the wheel really runs this many times its ff line
+    left.scale = cfg.getFloat("left_motor_scale", 1);
     right = new MotorModel_c(cfg.getFloat("right_ff_offset_pwm", 0), cfg.getFloat("right_ff_mm_s_per_pwm", 1.25),
       stall ? cfg.getFloat("right_run_min_pwm", 0) : 0, deadMs, lagMs);
+    right.scale = cfg.getFloat("right_motor_scale", 1);
   }
 
   void setPWM(float leftPwm, float rightPwm) {
@@ -44,6 +47,7 @@ class MotorModel_c {
   float lagMs = 66;
 
   float offsetPwm, mmPerSecPerPwm, minPwm;
+  float scale = 1;   // real speed / ff line
   int pwm = 0;       // PWM the controller last set
   int applied = 0;   // PWM the wheel is responding to, deadMs later
   float speedMmS = 0;
@@ -73,7 +77,7 @@ class MotorModel_c {
 
   float steadySpeed() {
     if (abs(applied) < minPwm) return 0;
-    float v = max(0, (abs(applied) - offsetPwm) * mmPerSecPerPwm);
+    float v = max(0, (abs(applied) - offsetPwm) * mmPerSecPerPwm * scale);
     return applied > 0 ? v : -v;
   }
 

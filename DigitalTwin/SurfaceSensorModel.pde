@@ -97,6 +97,7 @@ class SurfaceField_c {
 class SurfaceSensorModel_c {
   // about 14-22 counts on the robot (bench/3.1_static_noise)
   float noise = 15;   // sensor_noise in a batch run (0 for the ideal twin)
+  float cap = 0;      // sensor_cap in a batch run: readings stop here (0: no cap)
 
   String name;
   float localX;
@@ -124,7 +125,8 @@ class SurfaceSensorModel_c {
     float v = field.h / 2.0 - worldY + surfaceOffsetY;
     float d = field.at(u, v) - shiftMm;
     float darkness = sigmaMm > 0 ? normalCdf(d / sigmaMm) : (d > 0 ? 1 : 0);
-    return round(white + darkness * (black - white) + randomGaussian() * noise);
+    float r = white + darkness * (black - white) + randomGaussian() * noise;
+    return round(cap > 0 ? min(r, cap) : r);
   }
 
   // Abramowitz and Stegun 7.1.26, error under 2e-7

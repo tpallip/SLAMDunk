@@ -22,6 +22,10 @@ class Robot_c {
 
   RobotPose_c truth = new RobotPose_c();
   float leftCounts = 0, rightCounts = 0;  // the encoders report the whole part
+  // diagnostic switch (sensor_delay_ms, default 0): the sensors read where
+  // the robot was this long ago
+  int sensorDelayMs = 0;
+  java.util.ArrayDeque<float[]> pastPoses = new java.util.ArrayDeque<float[]>();
 
   // mapLineWidthMm: the line's width on this map, for the sensors' spot model
   Robot_c(JSONObject cfg, PImage surfaceIn, float surfaceOffsetXIn, float surfaceOffsetYIn,
@@ -33,6 +37,7 @@ class Robot_c {
     surfaceOffsetX = surfaceOffsetXIn;
     surfaceOffsetY = surfaceOffsetYIn;
     motors = new MotorsModel_c(cfg);
+    sensorDelayMs = (int) cfg.getFloat("sensor_delay_ms", 0);
     // measured sensor levels, the same ones the robot normalises with, and
     // each sensor's measured spot (no _surface section, or sensor_spot=0 in a
     // batch run: point sensors, the original model)
@@ -44,8 +49,13 @@ class Robot_c {
       float sigma = spot != null ? spot.getFloat(dn + "_sigma_mm", 0) : 0;
       // a batch run can set one sensor's spot (dn1_sigma_mm=2.75)
       if (spot != null && cfg.hasKey(dn + "_sigma_mm")) sigma = cfg.getFloat(dn + "_sigma_mm");
+      // diagnostic switch: true_dn<i>_white/_black are what the sensor really
+      // reads, while the controller still normalises with dn<i>_white/_black
+      float white = cfg.getFloat("true_" + dn + "_white", cfg.getFloat(dn + "_white", 400));
+      float black = cfg.getFloat("true_" + dn + "_black", cfg.getFloat(dn + "_black", 2000));
       sensors[i] = new SurfaceSensorModel_c(dn.toUpperCase(), SENSOR_X[i], SENSOR_Y[i],
-        cfg.getFloat(dn + "_white", 400), cfg.getFloat(dn + "_black", 2000), sigma, shift);
+        white, black, sigma, shift);
+      sensors[i].cap = cfg.getFloat("sensor_cap", 0);
       sensors[i].noise = cfg.getFloat("sensor_noise", 15);
     }
     resetForRun(0, 0, -PI / 2);
@@ -55,9 +65,15 @@ class Robot_c {
   void advanceTime(int dtMs) { simulationMillis += dtMs; }
 
   void getSurfaceSensors() {
+    float x = truth.x, y = truth.y, th = truth.theta;
+    if (sensorDelayMs > 0) {
+      // the newest pose that is at least sensorDelayMs old
+      for (float[] p : pastPoses) {
+        if (simulationMillis - p[0] >= sensorDelayMs) { x = p[1]; y = p[2]; th = p[3]; break; }
+      }
+    }
     for (int i = 0; i < sensors.length; i++) {
-      surface.reading[i] = sensors[i].sample(surfaceField, surfaceOffsetX, surfaceOffsetY,
-        truth.x, truth.y, truth.theta);
+      surface.reading[i] = sensors[i].sample(surfaceField, surfaceOffsetX, surfaceOffsetY, x, y, th);
     }
   }
 
@@ -72,6 +88,7 @@ class Robot_c {
   void resetForRun(float x, float y, float theta) {
     truth.set(x, y, theta);
     motors.reset();
+    pastPoses.clear();
   }
 
   void updatePhysics(int dtMs) {
@@ -85,6 +102,11 @@ class Robot_c {
     truth.x += distance * cos(truth.theta);
     truth.y += distance * sin(truth.theta);
     truth.theta += (right - left) / separationMm;
+    if (sensorDelayMs > 0) {
+      // this step moves the robot to where it is dtMs later
+      pastPoses.addFirst(new float[] {simulationMillis + dtMs, truth.x, truth.y, truth.theta});
+      while (pastPoses.size() > sensorDelayMs / max(dtMs, 1) + 3) pastPoses.removeLast();
+    }
   }
 
   float[] sensorReadings() {
