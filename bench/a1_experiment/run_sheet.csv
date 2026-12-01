@@ -1,39 +1,40 @@
 run_id,order,group,test,speed_mm_s,gain_mm_s,ki_mm_s,rep,log_name,time,battery_v,outcome,excluded,reason,notes
 warmup1,0,warmup,v120,120,55,300,1,exp_warmup1,,,,,,
 warmup2,0,warmup,v120,120,55,300,2,exp_warmup2,,,,,,
-r01,1,ki,v170_ki150,170,55,150,1,exp_r01_v170_ki150,,,,,,
-r02,1,ki,v170_ki150,170,55,150,2,exp_r02_v170_ki150,,,,,,
-r03,1,ki,v170_ki150,170,55,150,3,exp_r03_v170_ki150,,,,,,
-r04,2,gain,v170_kp80,170,80,300,1,exp_r04_v170_kp80,,,,,,
-r05,2,gain,v170_kp80,170,80,300,2,exp_r05_v170_kp80,,,,,,
-r06,2,gain,v170_kp80,170,80,300,3,exp_r06_v170_kp80,,,,,,
-r07,3,speed,v170,170,55,300,1,exp_r07_v170,,,,,,
-r08,3,speed,v170,170,55,300,2,exp_r08_v170,,,,,,
-r09,3,speed,v170,170,55,300,3,exp_r09_v170,,,,,,
-r10,4,ki,v170_ki0,170,55,0,1,exp_r10_v170_ki0,,,,,,
-r11,4,ki,v170_ki0,170,55,0,2,exp_r11_v170_ki0,,,,,,
-r12,4,ki,v170_ki0,170,55,0,3,exp_r12_v170_ki0,,,,,,
-r13,5,speed,v130,130,55,300,1,exp_r13_v130,,,,,,
-r14,5,speed,v130,130,55,300,2,exp_r14_v130,,,,,,
-r15,5,speed,v130,130,55,300,3,exp_r15_v130,,,,,,
-r16,6,gain,v170_kp110,170,110,300,1,exp_r16_v170_kp110,,,,,,
-r17,6,gain,v170_kp110,170,110,300,2,exp_r17_v170_kp110,,,,,,
-r18,6,gain,v170_kp110,170,110,300,3,exp_r18_v170_kp110,,,,,,
-r19,7,speed,v150,150,55,300,1,exp_r19_v150,,,,,,
-r20,7,speed,v150,150,55,300,2,exp_r20_v150,,,,,,
-r21,7,speed,v150,150,55,300,3,exp_r21_v150,,,,,,
-r22,8,ki,v170_ki450,170,55,450,1,exp_r22_v170_ki450,,,,,,
-r23,8,ki,v170_ki450,170,55,450,2,exp_r23_v170_ki450,,,,,,
-r24,8,ki,v170_ki450,170,55,450,3,exp_r24_v170_ki450,,,,,,
-r25,9,speed,v140,140,55,300,1,exp_r25_v140,,,,,,
-r26,9,speed,v140,140,55,300,2,exp_r26_v140,,,,,,
-r27,9,speed,v140,140,55,300,3,exp_r27_v140,,,,,,
-r28,10,speed,v160,160,55,300,1,exp_r28_v160,,,,,,
-r29,10,speed,v160,160,55,300,2,exp_r29_v160,,,,,,
-r30,10,speed,v160,160,55,300,3,exp_r30_v160,,,,,,
-r31,11,gain,v170_kp40,170,40,300,1,exp_r31_v170_kp40,,,,,,
-r32,11,gain,v170_kp40,170,40,300,2,exp_r32_v170_kp40,,,,,,
-r33,11,gain,v170_kp40,170,40,300,3,exp_r33_v170_kp40,,,,,,
-r34,12,speed,v120,120,55,300,1,exp_r34_v120,,,,,,
-r35,12,speed,v120,120,55,300,2,exp_r35_v120,,,,,,
-r36,12,speed,v120,120,55,300,3,exp_r36_v120,,,,,,
+r01,1,ki,v170_ki150,170,55,150,1,exp_r01_v170_ki150,22:34,,end_pad,,,"paper stopper, no weight; 7 losses, 7.37 mm rms"
+r02,1,ki,v170_ki150,170,55,150,2,exp_r02_v170_ki150,22:34,,end_pad,,,"paper stopper, no weight; 6 losses, 7.30 mm rms"
+r03,1,ki,v170_ki150,170,55,150,3,exp_r03_v170_ki150,22:35,,end_pad,,,"paper stopper, no weight; 7 losses, 7.30 mm rms"
+r04,2,gain,v170_kp80,170,80,300,1,exp_r04_v170_kp80,22:36,,end_pad,,,"paper stopper, no weight; 9 losses, 7.93 mm rms"
+r05,2,gain,v170_kp80,170,80,300,2,exp_r05_v170_kp80,22:37,,end_pad,,,"paper stopper, no weight; 8 losses, 7.38 mm rms"
+r06,2,gain,v170_kp80,170,80,300,3,exp_r06_v170_kp80,22:37,,end_pad,,,"paper stopper, no weight; 12 losses, 8.27 mm rms"
+r07,3,speed,v170,170,55,300,1,exp_r07_v170,22:38,,end_pad,,,"paper stopper, no weight; 8 losses, 7.84 mm rms"
+r08,3,speed,v170,170,55,300,2,exp_r08_v170,22:39,,end_pad,,,"paper stopper, no weight; 11 losses, 7.99 mm rms"
+r09,3,speed,v170,170,55,300,3,exp_r09_v170,22:40,,end_pad,,,"paper stopper, no weight; 8 losses, 7.22 mm rms"
+r10,4,ki,v170_ki0,170,55,0,1,exp_r10_v170_ki0,22:41,,end_pad,,,"paper stopper, no weight; 8 losses, 7.39 mm rms"
+r11,4,ki,v170_ki0,170,55,0,2,exp_r11_v170_ki0,22:42,,end_pad,,,"paper stopper, no weight; 9 losses, 7.56 mm rms"
+r12,4,ki,v170_ki0,170,55,0,3,exp_r12_v170_ki0,22:42,,end_pad,,,"paper stopper, no weight; 10 losses, 7.53 mm rms"
+r13,5,speed,v130,130,55,300,1,exp_r13_v130,22:43,,end_pad,,,"paper stopper, no weight; 5 losses, 6.28 mm rms"
+r14,5,speed,v130,130,55,300,2,exp_r14_v130,22:44,,end_pad,,,"paper stopper, no weight; 6 losses, 6.24 mm rms"
+r15,5,speed,v130,130,55,300,3,exp_r15_v130,22:45,,end_pad,,,"paper stopper, no weight; 0 losses, 3.09 mm rms"
+r16,6,gain,v170_kp110,170,110,300,1,exp_r16_v170_kp110,22:45,,end_pad,,,"paper stopper, no weight; 14 losses, 8.67 mm rms"
+r17,6,gain,v170_kp110,170,110,300,2,exp_r17_v170_kp110,22:46,,end_pad,,,"paper stopper, no weight; 15 losses, 8.68 mm rms"
+r18,6,gain,v170_kp110,170,110,300,3,exp_r18_v170_kp110,22:47,,end_pad,,,"paper stopper, no weight; 13 losses, 8.33 mm rms"
+r19,7,speed,v150,150,55,300,1,exp_r19_v150,22:47,,end_pad,,,"paper stopper, no weight; 0 losses, 3.92 mm rms"
+r20,7,speed,v150,150,55,300,2,exp_r20_v150,22:48,,end_pad,,,"paper stopper, no weight; 5 losses, 6.29 mm rms"
+r21,7,speed,v150,150,55,300,3,exp_r21_v150,22:48,,end_pad,,,"paper stopper, no weight; 5 losses, 6.35 mm rms"
+r22,8,ki,v170_ki450,170,55,450,1,exp_r22_v170_ki450,22:49,,end_pad,,,"paper stopper, no weight; 12 losses, 8.40 mm rms"
+r23,8,ki,v170_ki450,170,55,450,2,exp_r23_v170_ki450,22:50,,end_pad,,,"paper stopper, no weight; 13 losses, 8.51 mm rms"
+r24,8,ki,v170_ki450,170,55,450,3,exp_r24_v170_ki450,22:50,,end_pad,,,"paper stopper, no weight; 13 losses, 8.80 mm rms"
+r25,9,speed,v140,140,55,300,1,exp_r25_v140,22:51,,end_pad,,,"paper stopper, no weight; 2 losses, 4.16 mm rms"
+r26,9,speed,v140,140,55,300,2,exp_r26_v140,22:52,,end_pad,,,"paper stopper, no weight; 8 losses, 7.02 mm rms"
+r27,9,speed,v140,140,55,300,3,exp_r27_v140,22:52,,end_pad,,,"paper stopper, no weight; 8 losses, 6.63 mm rms"
+r28,10,speed,v160,160,55,300,1,exp_r28_v160,22:53,,end_pad,,,"paper stopper, no weight; 7 losses, 7.14 mm rms"
+r29,10,speed,v160,160,55,300,2,exp_r29_v160,22:54,,end_pad,,,"paper stopper, no weight; 10 losses, 7.21 mm rms"
+r30,10,speed,v160,160,55,300,3,exp_r30_v160,22:54,,end_pad,,,"paper stopper, no weight; 9 losses, 6.98 mm rms"
+r31,11,gain,v170_kp40,170,40,300,1,exp_r31_v170_kp40,22:55,,lost,,,"paper stopper, no weight; 33 losses in 30 s, 11.85 mm rms; drove 2.4 m, ended near the first straight (184, 34); stop sent at 30 s"
+r31b,11,gain,v170_kp40,170,40,300,1b,exp_r31b_v170_kp40,22:58,,lost,,,"paper stopper, no weight; extra rerun of r31 asked for without an exclusion reason (deviation; r31 kept); 31 losses in 30 s, 12.38 mm rms; stop sent at 30 s"
+r32,11,gain,v170_kp40,170,40,300,2,exp_r32_v170_kp40,22:58,,end_pad,,,"paper stopper, no weight; 9 losses, 7.14 mm rms"
+r33,11,gain,v170_kp40,170,40,300,3,exp_r33_v170_kp40,22:59,,end_pad,,,"paper stopper, no weight; 8 losses, 7.85 mm rms"
+r34,12,speed,v120,120,55,300,1,exp_r34_v120,23:00,,end_pad,,,"paper stopper, no weight; 5 losses, 5.61 mm rms"
+r35,12,speed,v120,120,55,300,2,exp_r35_v120,23:00,,end_pad,,,"paper stopper, no weight; 5 losses, 5.91 mm rms"
+r36,12,speed,v120,120,55,300,3,exp_r36_v120,23:01,,end_pad,,,"paper stopper, no weight; 5 losses, 6.01 mm rms"

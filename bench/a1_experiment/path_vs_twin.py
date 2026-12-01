@@ -16,6 +16,10 @@ A twin breaks on a test if (README, B1/B2):
 - path: robot-to-twin path error > 2 x the robot's run-to-run error, or
 - losses: the robot loses the line in >= 2 of its runs and the twin in
   none, or the other way round.
+
+Also (README, Statistics): whether the twin's mean losses and mean offset
+rms lie inside the range of the robot's runs ("in" / "low" / "high").
+Offset rms is the sensor-based one for both, so they compare like for like.
 """
 import argparse
 import csv
@@ -48,8 +52,11 @@ class Run:
     def __init__(self, path):
         d = pe.load(path)
         a, b = pe.section(d, "signal")
-        x, y = d["x_mm"][a:b], d["y_mm"][a:b]
-        self.path = resample(x, y)
+        # the robot doesn't reset its odometry on start, so put each path in
+        # its own start frame (the pose when the follower starts, on the pad)
+        x, y = d["x_mm"][a:b] - d["x_mm"][a], d["y_mm"][a:b] - d["y_mm"][a]
+        c, s = math.cos(-d["theta_rad"][a]), math.sin(-d["theta_rad"][a])
+        self.path = resample(c * x - s * y, s * x + c * y)
         self.tree = cKDTree(self.path)
         self.losses = losses(d, a, b)
         _, off = pe.offsets(d, a, b, CFG)
@@ -107,6 +114,11 @@ def breaks(robot, twin, robot_spread, twin_error):
     return "+".join(why) or "-"
 
 
+def in_range(value, robot_values):
+    lo, hi = min(robot_values), max(robot_values)
+    return "low" if value < lo else "high" if value > hi else "in"
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--models", nargs="*", default=["ideal", "realistic"])
@@ -136,6 +148,9 @@ def main():
             row[f"{m}_ratio"] = err / spread if spread > 0 else float("nan")
             row[f"{m}_losses"] = np.mean([t.losses for t in twin])
             row[f"{m}_breaks"] = breaks(robot, twin, spread, err)
+            row[f"{m}_offset_rms_mm"] = np.mean([t.offset_rms for t in twin])
+            row[f"{m}_losses_range"] = in_range(row[f"{m}_losses"], [r.losses for r in robot])
+            row[f"{m}_offset_range"] = in_range(row[f"{m}_offset_rms_mm"], [r.offset_rms for r in robot])
         rows.append(row)
 
     if not rows:
@@ -150,14 +165,15 @@ def main():
 
     head = f"{'test':12s} {'n':>2s} {'rms':>5s} {'loss':>5s} {'spread':>6s}"
     for m in args.models:
-        head += f" | {m[:9]:>9s} err  ratio  loss  breaks"
+        head += f" | {m[:9]:>9s} err  ratio  loss  breaks  rms   loss/rms vs robot"
     print(head)
     for r in rows:
         line = (f"{r['test']:12s} {r['robot_n']:2d} {r['robot_offset_rms_mm']:5.2f} {r['robot_losses']:5.1f}"
                 f" {r['robot_spread_mm']:6.2f}")
         for m in args.models:
             line += (f" | {r[f'{m}_path_err_mm']:13.2f} {r[f'{m}_ratio']:6.1f} {r[f'{m}_losses']:5.1f}"
-                     f"  {r[f'{m}_breaks']:6s}")
+                     f"  {r[f'{m}_breaks']:6s} {r[f'{m}_offset_rms_mm']:5.2f}"
+                     f"  {r[f'{m}_losses_range']:>4s}/{r[f'{m}_offset_range']:<4s}")
         print(line)
     speed = [r for r in rows if r["test"] in ("v120", "v130", "v140", "v150", "v160", "v170")]
     for m in args.models:
