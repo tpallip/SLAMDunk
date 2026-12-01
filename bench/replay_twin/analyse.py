@@ -11,6 +11,10 @@ Run bench/replay_twin/run_replays.py first. Per recording:
   logged by the replay itself on both; free of map and placement differences,
 - profile: mean line offset per 75 mm of path, twin against the mean of
   the robot's replays (rms gap and Pearson r).
+- placement-free (added after the robot replays): each run's odometry path
+  moved and turned onto the course centreline (start_pose.fit), rms left.
+  The same for robot and twin, so it removes hand placement and the
+  sensors-vs-true-pose difference; it can't see odometry error.
 --predict writes the twins' numbers to predictions_<set>.csv instead.
 """
 import argparse
@@ -26,6 +30,7 @@ sys.path.insert(0, str(ROOT / "reports/group_report"))
 import path_error as pe          # noqa: E402
 import make_figures as mf       # noqa: E402
 import run_replays              # noqa: E402
+import start_pose               # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 DATA = ROOT / "reports/group_report/data/robot"
@@ -136,6 +141,24 @@ def main():
                      for _, _, robot, tw, _ in rows)
         print(f"  {t:24s} line {line.mean():.2f} (bias {np.mean(line - rob):+.2f}, mean |error| "
               f"{np.mean(abs(line - rob)):.2f}, inside the robot's range {inside}/{len(rows)}), tracking {track:.2f}")
+
+    print("\nplacement-free: odometry path fitted onto the centreline, rms mm")
+    geo = {"robot": [], **{t: [] for t in twins if "fitted" in t}}
+    for name, _, _, _, _ in rows:
+        rec = start_pose.fit(DATA / f"{name}.csv")[2]
+        reps = [start_pose.fit(f, "driving") for f in sorted((DATA / "replays").glob(f"{name}_replay?.csv"))]
+        geo["robot"].append(np.mean([r[2] for r in reps]))
+        tw = {t: start_pose.fit(TWIN / args.set / t / f"{name}.csv", "driving")[2] for t in geo if t != "robot"}
+        for t, v in tw.items():
+            geo[t].append(v)
+        print(f"  {name:26s} recording {rec:.1f}  robot " + "/".join(f"{r[2]:.1f}" for r in reps)
+              + " (start " + "/".join(f"{r[0][2]:+.1f}" for r in reps) + " deg)  "
+              + "  ".join(f"{t} {v:.1f}" for t, v in tw.items()))
+    rob_g = np.array(geo.pop("robot"))
+    print(f"  robot replays {rob_g.mean():.2f}")
+    for t, v in geo.items():
+        v = np.array(v)
+        print(f"  {t:24s} {v.mean():.2f} (bias {np.mean(v - rob_g):+.2f}, mean |error| {np.mean(abs(v - rob_g)):.2f})")
 
 
 if __name__ == "__main__":
