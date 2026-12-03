@@ -12,3 +12,6 @@ __pycache__/
 
 # Generated experiment reports (re-create with tests/reflectance_analysis.py)
 /reports/
+
+# Individual assessment reports (LaTeX sources, figures, PDFs)
+/docs/individual/

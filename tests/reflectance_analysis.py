@@ -35,6 +35,8 @@ def load_rows(paths):
     for pattern in paths:
         matches = sorted(glob.glob(str(pattern))) or [str(pattern)]
         for path in matches:
+            if path.endswith("_log.csv"):
+                continue  # full-state LOG stream recorded alongside, not experiment data
             with open(path, newline="", encoding="utf-8") as handle:
                 for row in csv.DictReader(handle):
                     rows.append({
@@ -119,6 +121,44 @@ def fit_power_gamma(u, v, lo=0.05, hi=10.0):
     return golden_section_min(lambda g: float(np.sum((u ** g - v) ** 2)), lo, hi)
 
 
+def logistic_curve(u, u0, k):
+    """Logistic S-curve rescaled to pass exactly through (0, 0) and (1, 1), so
+    it respects the white/black normalisation like the other models."""
+    u = np.asarray(u, dtype=float)
+    sig = lambda x: 1.0 / (1.0 + np.exp(-x))
+    lo, hi = sig(-k * u0), sig(k * (1.0 - u0))
+    return (sig(k * (u - u0)) - lo) / (hi - lo)
+
+
+def fit_logistic(u, v, u0_range=(0.05, 0.95), k_range=(0.05, 40.0)):
+    """Least-squares (u0, k) for logistic_curve: a grid over the midpoint u0,
+    golden-section over the steepness k at each, then a fine pass around the
+    best u0. Returns (u0, k)."""
+    u = np.asarray(u, dtype=float)
+    v = np.asarray(v, dtype=float)
+
+    def best_k(u0):
+        k = golden_section_min(lambda k: float(np.sum((logistic_curve(u, u0, k) - v) ** 2)),
+                               *k_range)
+        return float(np.sum((logistic_curve(u, u0, k) - v) ** 2)), k
+
+    def search(grid):
+        return min((best_k(u0) + (u0,) for u0 in grid), key=lambda t: t[0])
+
+    _, _, u0 = search(np.linspace(*u0_range, 91))
+    _, k, u0 = search(np.linspace(max(u0_range[0], u0 - 0.01),
+                                  min(u0_range[1], u0 + 0.01), 41))
+    return float(u0), float(k)
+
+
+def piecewise_linear(knots_u, knots_v):
+    """Straight lines between the knots (a lookup table), constant beyond them."""
+    order = np.argsort(knots_u)
+    ku = np.asarray(knots_u, dtype=float)[order]
+    kv = np.asarray(knots_v, dtype=float)[order]
+    return lambda u: np.interp(np.asarray(u, dtype=float), ku, kv)
+
+
 def lag1_autocorrelation(values):
     x = np.asarray(values, dtype=float)
     if x.size < 3:
@@ -152,6 +192,66 @@ def normalise_z(reading, white, black):
     if span == 0:
         return float("nan")
     return (reading - white) / span
+
+
+def _crossing(x0, y0, x1, y1, level):
+    return x0 + (level - y0) * (x1 - x0) / (y1 - y0)
+
+
+def edge_width(positions, z, lo=0.1, hi=0.9):
+    """Mean 10-90 % rise distance of the two edges of a single-peaked profile.
+
+    Each edge is measured from the outermost crossing of `lo` to the first
+    crossing of `hi`, walking inwards from the white end. Returns None if
+    either edge lacks both crossings.
+    """
+    order = np.argsort(positions)
+    x = np.asarray(positions, dtype=float)[order]
+    y = np.asarray(z, dtype=float)[order]
+    widths = []
+    for xs, ys in ((x, y), (-x[::-1], y[::-1])):  # left edge, then right edge mirrored
+        x_lo = x_hi = None
+        for i in range(len(ys) - 1):
+            if x_lo is None and ys[i] < lo <= ys[i + 1]:
+                x_lo = _crossing(xs[i], ys[i], xs[i + 1], ys[i + 1], lo)
+            if x_lo is not None and ys[i] < hi <= ys[i + 1]:
+                x_hi = _crossing(xs[i], ys[i], xs[i + 1], ys[i + 1], hi)
+                break
+        if x_lo is None or x_hi is None:
+            return None
+        widths.append(x_hi - x_lo)
+    return float(np.mean(widths))
+
+
+def profile_centre(positions, z, level=0.5):
+    """Midpoint of the outermost `level` crossings, or of the half-peak crossings
+    if the profile never reaches `level` (a narrow strip). Compared with 0 mm it
+    shows how well the traverse's zero was registered to the strip centre."""
+    order = np.argsort(positions)
+    x = np.asarray(positions, dtype=float)[order]
+    y = np.asarray(z, dtype=float)[order]
+    above = np.nonzero(y >= level)[0]
+    if above.size == 0:
+        level = float(np.nanmax(y)) / 2
+        above = np.nonzero(y >= level)[0]
+    first, last = int(above[0]), int(above[-1])
+    left = x[first] if first == 0 else _crossing(x[first - 1], y[first - 1], x[first],
+                                                 y[first], level)
+    right = x[last] if last == len(y) - 1 else _crossing(x[last], y[last], x[last + 1],
+                                                         y[last + 1], level)
+    return float((left + right) / 2)
+
+
+def profile_area(positions, z):
+    """Trapezoid integral of z over position (mm). For a linear response and a
+    strip as dark as the black reference it equals the strip width, whatever
+    the footprint; area / width is therefore the strip's effective contrast,
+    and area / peak is the footprint's equivalent width (the width of a
+    uniform footprint with the same peak), independent of that contrast."""
+    order = np.argsort(positions)
+    x = np.asarray(positions, dtype=float)[order]
+    y = np.asarray(z, dtype=float)[order]
+    return float(np.sum((y[1:] + y[:-1]) / 2 * np.diff(x)))
 
 
 def peak_and_fwhm(positions, z, level=0.5):
@@ -341,7 +441,12 @@ def analyse_nonlinearity(rows, out):
     medians = placement_medians(rows)
     plt = _plt()
     models = ["linear v̂=u", "quadratic A+Bu+Cu²", "power u^γ (per sensor)",
-              "power u^γ (shared γ)"]
+              "power u^γ (shared γ)", "cubic", "logistic (per sensor)",
+              "logistic (shared)", "piecewise-linear"]
+    # Free parameters fitted per sensor (shared ones counted once, in brackets).
+    n_params = {models[0]: "0", models[1]: "3", models[2]: "1", models[3]: "(1)",
+                models[4]: "4", models[5]: "2", models[6]: "(2)",
+                models[7]: "knots"}
     data = {}
     shared_u, shared_v = [], []
     for sensor in SENSORS:
@@ -358,23 +463,43 @@ def analyse_nonlinearity(rows, out):
         shared_v += fv
         data[sensor] = dict(b=b, s=s, fu=fu, fv=fv, hu=hu, hv=hv)
     gamma_shared = fit_power_gamma(shared_u, shared_v)
+    logistic_shared = fit_logistic(shared_u, shared_v)
 
     rows_out = []
+    hold_mae = defaultdict(dict)
     for sensor, d in data.items():
         coeffs = np.polyfit(d["fu"], d["fv"], 2)
+        cubic = np.polyfit(d["fu"], d["fv"], 3)
         gamma = fit_power_gamma(d["fu"], d["fv"])
+        logistic = fit_logistic(d["fu"], d["fv"])
         d["predict"] = {
             models[0]: lambda u: np.asarray(u, dtype=float),
             models[1]: lambda u, c=coeffs: np.polyval(c, u),
             models[2]: lambda u, g=gamma: np.asarray(u, dtype=float) ** g,
             models[3]: lambda u, g=gamma_shared: np.asarray(u, dtype=float) ** g,
+            models[4]: lambda u, c=cubic: np.polyval(c, u),
+            models[5]: lambda u, p=logistic: logistic_curve(u, *p),
+            models[6]: lambda u, p=logistic_shared: logistic_curve(u, *p),
+            models[7]: piecewise_linear(d["fu"], d["fv"]),
         }
-        d["gamma"], d["coeffs"] = gamma, coeffs
+        d["gamma"], d["coeffs"], d["cubic"], d["logistic"] = gamma, coeffs, cubic, logistic
         for model in models:
             f = d["predict"][model]
+            hold_mae[model][sensor] = mae(d["hv"], f(d["hu"]))
             rows_out.append(["DN{}".format(sensor), model,
                              _f(mae(d["fv"], f(d["fu"])), 4),
-                             _f(mae(d["hv"], f(d["hu"])), 4)])
+                             _f(hold_mae[model][sensor], 4)])
+
+    # One row per model, one column per sensor: the comparison the course asks for.
+    best = {s: min(models, key=lambda m: hold_mae[m][s]) for s in data}
+    matrix = []
+    for model in models:
+        values = [hold_mae[model][s] for s in data]
+        matrix.append([model, n_params[model]]
+                      + ["**{}**".format(_f(v, 4)) if best[s] == model else _f(v, 4)
+                         for s, v in zip(data, values)]
+                      + [_f(float(np.mean(values)), 4),
+                         str(sum(best[s] == model for s in data))])
 
     lines = ["# Non-linearity (Exercise 5)", "",
              "u = blackness / 100 (0 = white, 1 = black). For sensor i, "
@@ -386,6 +511,25 @@ def analyse_nonlinearity(rows, out):
                       ", ".join(_f(c, 3) for c in d["coeffs"][::-1])]
                      for s, d in data.items()]), "",
              "Shared γ across sensors: {:.3f}".format(gamma_shared), "",
+             "## S-shaped models", "",
+             _table(["Sensor", "Cubic a0, a1, a2, a3", "Logistic midpoint u₀",
+                     "Logistic steepness k"],
+                    [["DN{}".format(s), ", ".join(_f(c, 3) for c in d["cubic"][::-1]),
+                      _f(d["logistic"][0], 3), _f(d["logistic"][1], 2)]
+                     for s, d in data.items()]), "",
+             "Shared logistic across sensors: u₀ = {:.3f}, k = {:.2f}.".format(
+                 *logistic_shared), "",
+             "The logistic is rescaled so it passes exactly through (0, 0) and (1, 1), like "
+             "the normalisation. The piecewise-linear model joins the fit-condition means "
+             "with straight lines (a lookup table), so its fit MAE is 0 by construction "
+             "and only its held-back MAE is informative. The cubic has 4 parameters for "
+             "6 fit conditions, so check that its held-back MAE, not its fit MAE, is "
+             "what improves.", "",
+             "## Held-back MAE by model", "",
+             _table(["Model", "Params"] + ["DN{}".format(s) for s in data]
+                    + ["Mean", "Best on"], matrix), "",
+             "Bold marks the best model for each sensor. Params counts free parameters "
+             "fitted per sensor; bracketed counts are fitted once for all five sensors.", "",
              "## Model comparison (MAE)", "",
              _table(["Sensor", "Model", "Fit MAE", "Held-back MAE"], rows_out), "",
              "Prefer the simplest adequate model; keep a non-linear model only if its "
@@ -393,32 +537,41 @@ def analyse_nonlinearity(rows, out):
              "not show that individual readings are repeatable. Normalisation does not make "
              "these calibrated physical measurements.", ""]
 
-    fig, axes = plt.subplots(2, 5, figsize=(20, 7), sharex=True)
-    u_line = np.linspace(0, 1, 101)
-    for col, (sensor, d) in enumerate(data.items()):
-        ax, rax = axes[0][col], axes[1][col]
-        ax.plot(d["fu"], d["fv"], "o", label="fit")
-        if d["hu"]:
-            ax.plot(d["hu"], d["hv"], "s", label="held back")
-        for colour, model in zip(("C2", "C3", "C4", "C5"), models):
-            ax.plot(u_line, d["predict"][model](u_line), lw=1, color=colour, label=model)
-            res_fit = np.asarray(d["fv"]) - d["predict"][model](d["fu"])
-            rax.plot(d["fu"], res_fit, "o-", lw=0.8, ms=3, color=colour)
+    colours = {m: "C{}".format(i + 2) for i, m in enumerate(models)}
+    groups = [("Original models", models[:4], "nonlinearity_models.png"),
+              ("S-shaped models", [models[0]] + models[4:], "nonlinearity_s_models.png")]
+    u_line = np.linspace(0, 1, 201)
+    for title, group, filename in groups:
+        fig, axes = plt.subplots(2, 5, figsize=(20, 7), sharex=True, sharey="row")
+        for col, (sensor, d) in enumerate(data.items()):
+            ax, rax = axes[0][col], axes[1][col]
+            ax.plot(d["fu"], d["fv"], "ko", label="fit")
             if d["hu"]:
-                res_hold = np.asarray(d["hv"]) - d["predict"][model](d["hu"])
-                rax.plot(d["hu"], res_hold, "s", ms=5, mfc="none", color=colour)
-        ax.set_title("DN{}  γ={:.2f}".format(sensor, d["gamma"]))
-        rax.axhline(0, color="grey", lw=0.8)
-        rax.set_xlabel("u (blackness fraction)")
-        if col == 0:
-            ax.set_ylabel("v (normalised reading)")
-            rax.set_ylabel("residual (o fit, □ held back)")
-            ax.legend(fontsize=7)
-    fig.tight_layout()
-    out.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out / "nonlinearity_models.png", dpi=120)
-    plt.close(fig)
-    lines.append("![models and residuals](nonlinearity_models.png)")
+                ax.plot(d["hu"], d["hv"], "ks", mfc="none", label="held back")
+            for model in group:
+                colour = colours[model]
+                ax.plot(u_line, d["predict"][model](u_line), lw=1, color=colour, label=model)
+                res_fit = np.asarray(d["fv"]) - d["predict"][model](d["fu"])
+                rax.plot(d["fu"], res_fit, "o", ms=3, color=colour)
+                if d["hu"]:
+                    order = np.argsort(d["hu"])
+                    hu = np.asarray(d["hu"])[order]
+                    res_hold = np.asarray(d["hv"])[order] - d["predict"][model](hu)
+                    rax.plot(hu, res_hold, "s-", lw=0.8, ms=4, mfc="none", color=colour)
+            ax.set_title("DN{}".format(sensor))
+            rax.axhline(0, color="grey", lw=0.8)
+            rax.set_xlabel("u (blackness fraction)")
+            if col == 0:
+                ax.set_ylabel("v (normalised reading)")
+                rax.set_ylabel("residual v − v̂\n(● fit, □ held back)")
+                ax.legend(fontsize=7)
+        fig.suptitle(title)
+        fig.tight_layout()
+        out.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out / filename, dpi=120)
+        plt.close(fig)
+    lines += ["![original models](nonlinearity_models.png)", "",
+              "![S-shaped models](nonlinearity_s_models.png)"]
     return _write(out, "summary.md", lines)
 
 
@@ -540,11 +693,19 @@ def analyse_noise(rows, out):
 def analyse_footprint(rows, out, sensor):
     plt = _plt()
     sel = [r for r in rows if r["sensor_num"] == sensor]
-    white = [r["reading"] for r in sel if r["test_name"] == "footprintWhiteReference"]
-    black = [r["reading"] for r in sel if r["test_name"] == "footprintBlackReference"]
-    if not white or not black:
+    reference = {}
+    for name in ("footprintWhiteReference", "footprintBlackReference"):
+        placements = defaultdict(list)
+        for r in sel:
+            if r["test_name"] == name:
+                placements[(r["source"], r["trial_num"])].append(r["reading"])
+        reference[name] = {key: (float(np.median(v)), float(np.std(v, ddof=1)) if len(v) > 1
+                                 else 0.0, len(v)) for key, v in sorted(placements.items())}
+    if not reference["footprintWhiteReference"] or not reference["footprintBlackReference"]:
         raise SystemExit("footprint data needs white and black reference batches")
-    W, B = float(np.median(white)), float(np.median(black))
+    # As in the course notebook: W and B are the median of the placement medians.
+    W = float(np.median([m for m, _, _ in reference["footprintWhiteReference"].values()]))
+    B = float(np.median([m for m, _, _ in reference["footprintBlackReference"].values()]))
 
     batches = defaultdict(list)
     for r in sel:
@@ -563,7 +724,15 @@ def analyse_footprint(rows, out, sensor):
              "Sensor DN{}. z = (R − W) / (B − W), R = batch median at a position, "
              "W = {:.1f} and B = {:.1f} the white/black reference medians held fixed for "
              "every strip. Error bars are sample SD / (B − W), **not** uncertainty of the "
-             "median.".format(sensor, W, B), ""]
+             "median.".format(sensor, W, B), "",
+             "## References (W, B = median of placement medians)", "",
+             _table(["Reference", "Placement", "Median", "SD", "n"],
+                    [[name[9:14], "{}#{}".format(*key), _f(m, 1), _f(sd, 1), str(n)]
+                     for name, placements in reference.items()
+                     for key, (m, sd, n) in placements.items()]), "",
+             "If the placement medians of one reference differ by much more than a few µs, "
+             "the reference area is not uniform; choose a different area and re-measure.", "",
+             "## Traverses", ""]
     table, per_width = [], defaultdict(list)
     for key in sorted(traverses, key=lambda k: (-k[0], k[1], k[2])):
         width, source, trial, direction = key
@@ -571,12 +740,32 @@ def analyse_footprint(rows, out, sensor):
         positions = [p[0] for p in points]
         z = [p[1] for p in points]
         peak, peak_pos, fwhm = peak_and_fwhm(positions, z)
-        per_width[width].append((peak, peak_pos, fwhm))
+        edge = edge_width(positions, z) if peak >= 0.95 else None
+        centre = profile_centre(positions, z)
+        area = profile_area(positions, z)
+        per_width[width].append((peak, peak_pos, fwhm, edge, centre, area))
+        half_width = peak_and_fwhm(positions, z, level=peak / 2)[2] if peak < 0.95 else None
         table.append([_f(width, 0), "{}#{}".format(source, trial), direction or "–",
-                      _f(peak, 3), _f(peak_pos, 1), _f(fwhm, 2),
-                      _f(fwhm - width, 2) if fwhm is not None else "–"])
+                      _f(peak, 3), _f(peak_pos, 1), _f(fwhm, 2), _f(half_width, 2),
+                      _f(edge, 2), _f(area, 2), _f(area / peak if peak > 0 else None, 1),
+                      _f(centre, 2), str(len(points))])
     lines += [_table(["Strip (mm)", "Traverse", "Direction", "Peak z", "Peak at (mm)",
-                      "FWHM (mm)", "FWHM − width"], table), ""]
+                      "FWHM (mm)", "Width at half peak (mm)", "Edge 10–90 % (mm)",
+                      "Area (mm)", "Area / peak (mm)", "Profile centre (mm)", "Positions"],
+                     table), "",
+              "Profile centre is the midpoint of the z = 0.5 crossings (or of the half-peak "
+              "crossings for strips that never reach 0.5). Its distance from 0 mm is the "
+              "registration error between the zero set at the start of the traverse and the "
+              "strip as the sensor sees it. Positions are not re-labelled to remove it.", "",
+              "Area is ∫z dx. With a linear response and a strip as dark as the black reference "
+              "it equals the strip width; area / width is the strip's effective contrast. "
+              "Area / peak is the footprint's equivalent width and does not depend on that "
+              "contrast. Width at half peak is only reported for strips that did not reach "
+              "black; for a strip much narrower than the footprint it approximates the "
+              "footprint width.", "",
+              "FWHM tracks the *strip* width for broad strips; the footprint shows in the "
+              "edge width (how far the sensor must move for the reading to go from 10 % to "
+              "90 % of the way to black) and in the reduced peak of narrow strips.", ""]
 
     comparison = []
     for width in widths:
@@ -594,20 +783,36 @@ def analyse_footprint(rows, out, sensor):
                   _table(["Strip (mm)", "Traverses", "Peak-z range", "Peak-position range (mm)",
                           "FWHM range (mm)"], comparison), ""]
 
-    resolved = [w for w in widths if all(r[0] >= 0.5 for r in per_width[w])]
     lines += ["## Interpretation", ""]
-    if resolved:
-        lines.append("Narrowest strip whose peak reached z ≥ 0.5 on every traverse: "
-                     "**{:g} mm**. Narrower strips are only partly seen, i.e. they look like "
-                     "a broader grey target (perceptual aliasing).".format(min(resolved)))
-    wide = [r[2] - w for w in widths for r in per_width[w] if r[2] is not None and r[0] >= 0.95]
-    if wide:
-        lines.append("For strips that saturate (peak ≥ 0.95), FWHM exceeds the strip width by "
-                     "{:.2f} mm on average — an estimate of the sensor's effective spatial "
-                     "spread.".format(float(np.mean(wide))))
-    lines += ["", "Limitation: positions are set by hand against a ruler, so position error "
-              "(and any tilt of the robot relative to the strip) adds directly to the "
-              "measured profile width.", ""]
+    reach_black = [w for w in widths if all(r[0] >= 0.95 for r in per_width[w])]
+    if reach_black:
+        lines.append("- Narrowest strip that reached the black reference (peak z ≥ 0.95) on "
+                     "every traverse: **{:g} mm**. The effective footprint is about this wide "
+                     "or narrower.".format(min(reach_black)))
+    partial = [(w, r[0], r[5]) for w in widths for r in per_width[w] if 0.05 < r[0] < 0.95]
+    if partial:
+        lines.append("- Narrow strips that did not reach black give footprint estimates "
+                     "L ≈ width / peak = {} mm. This assumes the strip is as dark as the black "
+                     "reference and the response is linear."
+                     .format(", ".join("{:.1f}".format(w / p) for w, p, _ in partial)))
+        lines.append("- The same strips give L ≈ area / peak = **{} mm**, which does not need "
+                     "those assumptions. Their effective contrast (area / width) is {}; a value "
+                     "well below 1 means width / peak overestimates the footprint by that "
+                     "factor.".format(
+                         ", ".join("{:.1f}".format(a / p) for _, p, a in partial),
+                         ", ".join("{:.2f}".format(a / w) for w, _, a in partial)))
+    edges = [r[3] for w in widths for r in per_width[w] if r[3] is not None]
+    if edges:
+        mean_edge = float(np.mean(edges))
+        lines.append("- Mean edge width (10–90 %) on strips that reached black: **{:.2f} mm**. "
+                     "For a uniform footprint of width L this is 0.8 L, giving L ≈ {:.1f} mm."
+                     .format(mean_edge, mean_edge / 0.8))
+    lines += ["- Strips narrower than the footprint read as a lighter grey rather than black, "
+              "so a narrow black line and a broad grey area can give the same reading "
+              "(perceptual aliasing).",
+              "", "Limitation: positions are set by hand, so position error (and any tilt of "
+              "the robot relative to the strip) widens the measured edges and adds to the "
+              "footprint estimate.", ""]
 
     cols = min(3, len(widths))
     rows_n = math.ceil(len(widths) / cols)
@@ -635,6 +840,43 @@ def analyse_footprint(rows, out, sensor):
     return _write(out, "summary.md", lines)
 
 
+# ---------------------------------------------------------- course export ---
+
+COURSE_BASE_COLUMNS = ["test_name", "surface_value", "trial_num", "sample_num",
+                       "sample_time", "sensor_num", "sensor_reading"]
+
+
+def export_footprint_for_course(paths, out):
+    """Write the two CSVs the course Exercise 7 Colab notebook expects."""
+    out.mkdir(parents=True, exist_ok=True)
+    ref_path = out / "reflectance_exercise07_references.csv"
+    scan_path = out / "reflectance_exercise07.csv"
+    counts = [0, 0]
+    with ref_path.open("w", newline="", encoding="utf-8") as ref_handle, \
+            scan_path.open("w", newline="", encoding="utf-8") as scan_handle:
+        ref_writer = csv.writer(ref_handle, lineterminator="\n")
+        scan_writer = csv.writer(scan_handle, lineterminator="\n")
+        ref_writer.writerow(COURSE_BASE_COLUMNS)
+        scan_writer.writerow(COURSE_BASE_COLUMNS + ["rectangle_width_mm", "direction",
+                                                    "position_mm"])
+        for pattern in paths:
+            for path in sorted(glob.glob(str(pattern))) or [str(pattern)]:
+                if path.endswith("_log.csv"):
+                    continue
+                with open(path, newline="", encoding="utf-8") as handle:
+                    for row in csv.DictReader(handle):
+                        base = [row[c] for c in COURSE_BASE_COLUMNS]
+                        if row["test_name"] == "footprintTest":
+                            base[1] = "0"  # course: nominal black target
+                            scan_writer.writerow(base + [row["rectangle_width_mm"],
+                                                         row["direction"], row["position_mm"]])
+                            counts[1] += 1
+                        elif row["test_name"].startswith("footprint"):
+                            ref_writer.writerow(base)
+                            counts[0] += 1
+    return ref_path, scan_path, counts
+
+
 # ------------------------------------------------------------------- main ---
 
 def main():
@@ -646,10 +888,17 @@ def main():
                         help="gain: blackness %% range treated as linear")
     parser.add_argument("--sensor", type=int, default=3, choices=SENSORS,
                         help="footprint: sensor to analyse")
+    parser.add_argument("--export-course", action="store_true",
+                        help="footprint: also write the two CSVs the course Colab notebook "
+                             "expects (reflectance_exercise07[_references].csv)")
     args = parser.parse_args()
 
     rows = load_rows(args.csv)
     out = args.out or Path("reports") / args.analysis
+    if args.analysis == "footprint" and args.export_course:
+        ref_path, scan_path, counts = export_footprint_for_course(args.csv, out)
+        print("Course CSVs: {} ({} rows), {} ({} rows)".format(
+            ref_path, counts[0], scan_path, counts[1]))
     if args.analysis == "gain":
         path = analyse_gain(rows, out, tuple(args.fit_range) if args.fit_range else None)
     elif args.analysis == "nonlinearity":

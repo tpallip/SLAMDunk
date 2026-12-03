@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Compute per-sensor white/black calibration limits from trial CSVs.
 
-Each limit is the mean raw reading of that sensor over every sample taken at
-0 % blackness (white) or 100 % blackness (black). Means are used rather than
-extremes so that a typical white surface reads 0 and a typical black surface
-reads 1 after normalisation; isolated noise is clamped instead.
+Each limit is the median raw reading of that sensor over every sample taken
+at 0 % blackness (white) or 100 % blackness (black). A central value is used
+rather than extremes so that a typical white surface reads 0 and a typical
+black surface reads 1 after normalisation. The median (not the mean) is used
+because the robot produces occasional simultaneous dropouts on all sensors
+(about every 100 ms in the 30 Nov 2026 sweep) that would drag a mean down.
+
+Accepts trial CSVs (telemetry.csv) and experiments.py CSVs.
 
 Usage (from the repository root):
-    python tests\\calibrate_sensors.py [telemetry.csv ...]
+    python tests\\calibrate_sensors.py [telemetry.csv | data\\experiments\\sweep_X.csv ...]
 
 Prints a JSON snippet with white_dn1..5 and black_dn1..5 to paste into
 config/robot_params.json (or send with `set` in tcp_logger.py).
@@ -27,7 +31,7 @@ BLACK_PERCENT = 100.0
 
 
 def compute_limits(rows):
-    """Return {"white_dnN": mean, "black_dnN": mean, ...} from trial rows.
+    """Return {"white_dnN": median, "black_dnN": median, ...} from trial rows.
 
     rows are lists of strings in the trial CSV layout:
     timestamp, trial_no, percentage, reading0..reading4. Header rows (repeated
@@ -56,24 +60,54 @@ def compute_limits(rows):
             if not values:
                 raise ValueError("no {} ({:g}%) samples for DN{}".format(
                     prefix, percentage, sensor + 1))
-            limits["{}_dn{}".format(prefix, sensor + 1)] = round(statistics.mean(values), 1)
+            limits["{}_dn{}".format(prefix, sensor + 1)] = round(float(statistics.median(values)), 1)
 
     for sensor in range(1, SENSOR_COUNT + 1):
         if limits["black_dn{}".format(sensor)] <= limits["white_dn{}".format(sensor)]:
-            raise ValueError("DN{}: black mean is not above white mean".format(sensor))
+            raise ValueError("DN{}: black median is not above white median".format(sensor))
     return limits
+
+
+def experiment_to_trial_rows(dict_rows):
+    """Convert long-format experiments.py rows into trial-format rows.
+
+    Each (file, trial_num, sample_num, blackness_pct) group of five sensor rows
+    becomes one row: timestamp, trial_no, percentage, reading0..reading4.
+    Reference batches and all roles are included; only 0 % and 100 % matter.
+    """
+    grouped = {}
+    for row in dict_rows:
+        key = (row["test_name"], row["trial_num"], row["sample_num"], row["blackness_pct"])
+        entry = grouped.setdefault(key, {"time": row["sample_time"], "readings": {}})
+        entry["readings"][int(row["sensor_num"])] = row["sensor_reading"]
+    rows = []
+    for (_, trial, _, pct), entry in grouped.items():
+        readings = entry["readings"]
+        if sorted(readings) != list(range(1, SENSOR_COUNT + 1)):
+            continue
+        rows.append([entry["time"], trial, pct] + [readings[i] for i in range(1, SENSOR_COUNT + 1)])
+    return rows
+
+
+def read_rows(path):
+    """Read a trial CSV or an experiments.py CSV as trial-format rows."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        first = handle.readline()
+        handle.seek(0)
+        if "sensor_reading" in first:
+            return experiment_to_trial_rows(csv.DictReader(handle))
+        return list(csv.reader(handle))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("csv", nargs="*", type=Path, default=[Path("telemetry.csv")],
-                        help="trial CSV file(s) (default: telemetry.csv)")
+                        help="trial CSV(s) or experiments.py CSV(s) (default: telemetry.csv)")
     args = parser.parse_args()
 
     rows = []
     for path in args.csv:
-        with path.open(newline="", encoding="utf-8") as handle:
-            rows.extend(csv.reader(handle))
+        rows.extend(read_rows(path))
 
     try:
         limits = compute_limits(rows)

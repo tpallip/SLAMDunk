@@ -78,12 +78,13 @@ norm = clamp((raw - white) / (black - white), 0, 1)     # 0 = white, 1 = black
 
 The robot calculates this on every cycle. The results go into the `LOG` record (`dn1_norm..dn5_norm`) and into the line follower, whose `line_threshold` is now a 0–1 value (default 0.5). Raw readings are still in `DATA`, in `LOG` and in the trial CSV.
 
-The default limits are the **mean** raw readings at 0% and 100% blackness over trials 1–6, about 3000 samples per surface. These differ from the extreme values in `additional_info/Reflectance_Sensor_Calibration_Report.xlsx`. With the extremes, a typical white reading would come out at about 0.08 and a typical black at about 0.92. With the means they come out at 0 and 1, and noise beyond the limits is clamped.
+The default limits are the **median** raw readings at 0% and 100% blackness from the 30 Nov 2026 reference sweep on the single 17-box sheet, 300 samples per surface. They use a central value rather than the extreme values in `additional_info/Reflectance_Sensor_Calibration_Report.xlsx`, so a typical white reading comes out at 0 and a typical black at 1, and noise beyond the limits is clamped. They use the median rather than the mean because the robot shows periodic dropouts, where every sensor reads far too low about every 100 ms, and these pull a mean down.
 
-To recalibrate after collecting new 0% and 100% trials:
+To recalibrate, give the script a sweep that includes 0% and 100% boxes, or older trial CSVs:
 
 ```powershell
-python tests\calibrate_sensors.py telemetry.csv      # prints a table plus JSON for robot_params.json
+python tests\calibrate_sensors.py data\experiments\sweep_20261130_115331.csv   # prints a table plus JSON for robot_params.json
+python tests\calibrate_sensors.py telemetry.csv                                 # older trial format also works
 ```
 
 Paste the JSON into `config/robot_params.json`, then run `load` and, if you want the values kept after a reboot, `save`.
@@ -113,7 +114,9 @@ Run `tests\reflectance_analysis.py`, then open `reports/<analysis>/summary.md` t
 
 ### Gain and non-linearity (Ex 4 and 5): `sweep`
 
-Print grey patches at **0, 10, 20, 40, 50, 60, 80, 90 and 100 % blackness**. These are the fit conditions 0/20/40/60/80/100 and the held-back conditions 10/50/90; you can change both lists with `--fit` and `--holdout`. Each patch must be large enough to cover all five sensors.
+Print one sheet with boxes at **0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95 and 100 % blackness**. Put every box on one printout so they all share the same ink and paper. Each box must be large enough to cover all five sensors.
+
+By default, the fit conditions are 0/20/40/60/80/100 and the other eleven boxes are held back. You can change both lists with `--fit` and `--holdout`.
 
 ```powershell
 python tests\experiments.py sweep --config config\robot_params.json
@@ -121,7 +124,11 @@ python tests\reflectance_analysis.py gain data\experiments\sweep_*.csv --fit-ran
 python tests\reflectance_analysis.py nonlinearity data\experiments\sweep_*.csv
 ```
 
-By default there are 3 placement passes (`--placements`) of 100 samples each (`--samples`). The condition order is shuffled on every pass. For each placement, lift the robot and put it back down.
+By default there are 3 passes (`--placements`) of 100 samples each (`--samples`).
+
+**Order (`--order`, default `alternate`).** Pass 1 goes up from 0 to 100 %, pass 2 comes back down from 100 to 0 %, and pass 3 goes up again. At the start of each pass, lift the robot and put it down again. Within a pass, slide it from box to box, which keeps handling time short. The reversed passes stop slow drift (battery, temperature) from looking like part of the surface response; if drift is present, it shows up as a difference between the up passes and the down pass. `--order ascending` goes up on every pass, and `--order shuffled` uses a random order on each pass.
+
+**Full-state log.** Every experiment also records the robot's `LOG` stream for the whole session, including the handling between batches, to `<name>_log.csv` next to the data file. This uses the same 26 fields as `log start` in the logger. `timestamp_ms` uses the same robot clock as `sample_time` in the experiment CSV, so you can line the two files up. At 100 rows/s, a sweep log is roughly 20–30 MB. To skip the log, use `--no-log`; to record less often, set `log_interval_ms` in the config. The analysis skips `_log.csv` files automatically, so `sweep_*.csv` is safe to use.
 
 - **gain:** choose `--fit-range` from the plot, covering the region that looks linear. Don't choose it by chasing R². Held-back conditions are predicted and compared with the measurements.
 - **nonlinearity:** compares a straight line `v̂=u`, a quadratic, and a power law `u^γ`, both per sensor and with one shared γ. The comparison is by held-back MAE.
@@ -140,24 +147,52 @@ The report gives:
 - time series plots, then histograms with Gaussian and uniform models;
 - the within-placement and between-placement spread, kept separate.
 
-### Spatial footprint (Ex 7): `footprint`
+### Encoder counts per mm: `encoder`
 
-Print the course strip sheet `printable_materials/testsheet_2.svg` at **100 % scale**. Measure the strip widths with a ruler before you start.
+Measures how many encoder counts correspond to a known distance when you roll the robot by hand. Use it to turn encoder counts into mm, for example to check hand positioning during the footprint traverse. It also gives the effective wheel radius.
 
 ```powershell
-python tests\experiments.py footprint --sensor 3 --widths 14,10,6,3,1 --from -20 --to 20 --step 1 --direction both
-python tests\reflectance_analysis.py footprint data\experiments\footprint_*.csv --sensor 3
+python tests\experiments.py encoder --distance 100 --placements 5
 ```
 
-- It first takes white and black reference batches. For each strip it then prompts you to put the chosen sensor at each signed position from the strip centre; move the robot by hand against a ruler.
-- Never move the robot while it is sampling. At each new traverse, realign the robot square to the strip.
-- `--direction both` traverses each strip in both directions. `--repeats N` adds traverses after realignment.
+Tape a ruler down and put a pointer mark on the robot. Line the pointer up at 0, then follow the prompts: roll forward to 100 mm, let go, Enter; roll back to 0, let go, Enter. Each round trip gives one forward and one backward leg. Afterwards it prints, for each wheel:
+- counts per mm, separately for forward, backward and all legs;
+- counts per 10 mm, and mm per count;
+- the effective wheel radius;
+- the sign of the counts in each direction.
+
+The nominal value is 358.3 / (2π × 16 mm) = 3.564 counts per mm, about 35.6 counts per 10 mm. Roll 100 mm rather than 10 mm: a ±0.5 mm ruler-reading error is then 0.5 % instead of 5 %.
+
+### Spatial footprint (Ex 7): `footprint`
+
+Use solid black strips of known width (the default `--widths 3,6,10,15,19,25`) printed on the same sheet as a large black area and a large white area. Measure the printed strip widths with a ruler first. The course's `printable_materials/testsheet_2.svg`, printed at 100 % scale, also works.
+
+```powershell
+python tests\experiments.py footprint --config config\robot_params.json --sensor 3 --direction both
+python tests\reflectance_analysis.py footprint data\experiments\footprint_*.csv --sensor 3 --export-course
+```
+
+**Positions come from the wheel encoders (default `--position encoder`).** Lay each strip across the robot's path and roll the robot forwards and backwards over it.
+- At the start of every traverse, put DN3 over the strip centre and press Enter; that encoder reading becomes 0 mm.
+- For each target, a live line shows the current position, the distance still to move and DN3's normalised reading. Slide until the position is close to the target, let go, and press Enter.
+- The CSV stores the **measured** position (`position_mm`, the mean of the encoder readings just before and after the batch) and the requested one (`target_mm`). Stopping a little off-target is fine.
+- A batch during which the robot moved more than 0.5 mm is discarded automatically and collected again.
+- The conversion is mm per count = 2π × wheel radius / counts per revolution, using the robot's own parameters. With the config's 16.9 mm radius this is 0.2964 mm per count. Load the config so the robot has it.
+
+**Other details:**
+- **Scan range:** each strip is scanned from −(w/2 + `--margin`) to +(w/2 + `--margin`) in `--step` mm steps (default margin 12 mm, step 1 mm). That is 29 targets for a 3 mm strip and 51 for a 25 mm strip. Lower `--margin` if neighbouring strips are closer than that, so each traverse only crosses white beyond the strip. `--from`/`--to` give a fixed range instead.
+- **References first.** It takes 3 white and 3 black placements (`--reference-placements`), each at a different spot within a large white area and a large solid black area of the same printout. W and B are the median of the placement medians, as in the course notebook. The report lists every placement, so you can check the reference area is uniform.
+- `--direction both` traverses each strip forwards, then backwards. `--repeats N` adds traverses after realignment. `--position manual` uses the older ruler-and-prompt method.
+- `--export-course` also writes `reflectance_exercise07_references.csv` and `reflectance_exercise07.csv` in the exact format the course Colab notebook expects.
 
 The report gives:
 - the profile z(position) for each strip width, with SD error bars;
-- the peak z and the FWHM;
-- the narrowest strip that still reaches z = 0.5;
+- for each traverse: the peak z, the FWHM, the 10–90 % edge width, and the profile centre. The centre's distance from 0 mm is the registration error of that traverse's zero;
+- the narrowest strip that reaches the black reference (peak z ≥ 0.95);
+- three footprint estimates: that narrowest strip, width / peak for narrower strips, and edge width / 0.8. These assume a uniform footprint;
 - a repeatability table comparing the repeated traverses.
+
+FWHM follows the *strip* width on broad strips, so it isn't a footprint measure; the edge width and the narrow-strip peaks are.
 
 ## Protocol
 

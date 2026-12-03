@@ -33,18 +33,19 @@ struct RobotParams_t {
   float    wheel_separation_mm    = 90.0f;
   float    encoder_counts_per_rev = 358.3f;
   // Surface-sensor calibration: raw reading that maps to 0 (white) and 1
-  // (black) for DN1..DN5. Defaults are the mean raw readings at 0% and 100%
-  // blackness over calibration trials 1-6 (tests/calibrate_sensors.py).
-  float    white_dn1              = 862.2f;
-  float    white_dn2              = 746.2f;
-  float    white_dn3              = 548.7f;
-  float    white_dn4              = 629.8f;
-  float    white_dn5              = 898.3f;
-  float    black_dn1              = 2309.4f;
-  float    black_dn2              = 2834.1f;
-  float    black_dn3              = 2095.4f;
-  float    black_dn4              = 2561.8f;
-  float    black_dn5              = 2645.4f;
+  // (black) for DN1..DN5. Defaults are the median raw readings at 0% and 100%
+  // blackness from the 30 Nov 2026 reference sweep (sweep_20261130_115331,
+  // via tests/calibrate_sensors.py). Medians ignore periodic sensor dropouts.
+  float    white_dn1              = 905.0f;
+  float    white_dn2              = 771.5f;
+  float    white_dn3              = 553.0f;
+  float    white_dn4              = 627.0f;
+  float    white_dn5              = 922.0f;
+  float    black_dn1              = 2303.0f;
+  float    black_dn2              = 2866.0f;
+  float    black_dn3              = 2085.0f;
+  float    black_dn4              = 2546.5f;
+  float    black_dn5              = 2640.0f;
 };
 
 /** @brief Result of a SET request. */

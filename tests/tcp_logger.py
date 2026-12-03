@@ -485,6 +485,7 @@ class RobotSession:
         self.latest_data = None
         self.latest_data_time = None
         self.data_times = collections.deque(maxlen=100)
+        self.data_event = threading.Event()
         self.params = {}
 
         self.trial_rows_received = 0
@@ -641,6 +642,7 @@ class RobotSession:
             if record_type == "telemetry":
                 now = time.perf_counter()
                 self.latest_data = values
+                self.data_event.set()
                 self.latest_data_time = now
                 self.data_times.append(now)
                 self.echo("< {}".format(line))
@@ -713,6 +715,14 @@ class RobotSession:
             self.collecting = False
         if reply is None or not reply.startswith("ACK,"):
             raise RuntimeError("could not set {}: {}".format(name, reply or "no reply"))
+
+    def request_status(self, timeout=REPLY_TIMEOUT_S):
+        """Send STATUS and return the next DATA record as a list of 14 strings."""
+        self.data_event.clear()
+        self.send("STATUS\n")
+        if not self.data_event.wait(timeout):
+            raise TimeoutError("no DATA reply to STATUS")
+        return list(self.latest_data)
 
     def collect_batch(self, n, label_pct=0.0):
         """Collect n fresh stationary surface readings via a TRIAL.
